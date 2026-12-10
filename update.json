@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "Pinghandle",
-  "apkUrl": "https://github.com/shishirkh123-byte/friend-zone/releases/download/Pinghandle/PingHandle.apk",
-  "releaseNotes": "PingHandle vPinghandle is ready to install.",
+  "versionCode": 3,
+  "versionName": "1.1",
+  "apkUrl": "https://github.com/shishirkh123-byte/friend-zone/releases/download/v1.1/PingHandle.apk",
+  "releaseNotes": "Cleaner Settings UI and seamless in-app GitHub auto-updates.",
   "forceUpdate": false
 }

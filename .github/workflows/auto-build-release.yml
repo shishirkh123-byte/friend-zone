@@ -1,0 +1,239 @@
+name: Auto Build APK & Release on Push
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'update.json'
+      - '*.md'
+  workflow_dispatch:
+    inputs:
+      releaseNotes:
+        description: 'Optional release notes for this build'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-build-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing keystore and build env
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "Decoded debug.keystore from debug.keystore.base64"
+          fi
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Resolve version and patch Gradle config for CI build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_NOTES: ${{ inputs.releaseNotes }}
+          HEAD_COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import urllib.request
+
+          gradle_path = "app/build.gradle.kts"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              gradle_text = f.read()
+
+          m_code = re.search(r"versionCode\s*=\s*(\d+)", gradle_text)
+          m_name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+          if not m_code or not m_name:
+              raise RuntimeError("Could not find versionCode or versionName in app/build.gradle.kts")
+
+          gradle_code = int(m_code.group(1))
+          gradle_name = m_name.group(1).strip().lstrip("vV")
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          req = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/releases?per_page=30",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "User-Agent": "PingHandle-CI",
+              },
+          )
+          releases = []
+          try:
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  releases = json.loads(resp.read().decode("utf-8"))
+          except Exception as exc:
+              print("Warning: failed to query existing releases:", exc)
+
+          existing_tags = set()
+          max_released_code = 0
+          has_non_draft_release = False
+          for rel in releases:
+              if rel.get("draft"):
+                  continue
+              has_non_draft_release = True
+              tag_name = (rel.get("tag_name") or "").strip()
+              if tag_name:
+                  existing_tags.add(tag_name)
+              body = rel.get("body") or ""
+              m_body = re.search(r"versionCode\s*[:=]\s*(\d+)", body, re.IGNORECASE)
+              if m_body:
+                  max_released_code = max(max_released_code, int(m_body.group(1)))
+              m_tag_b = re.search(r"-b(\d+)$", tag_name)
+              if m_tag_b:
+                  max_released_code = max(max_released_code, int(m_tag_b.group(1)))
+
+          if has_non_draft_release and max_released_code == 0:
+              # Legacy manual release (e.g. Pinghandle) without versionCode metadata in body
+              max_released_code = 2
+
+          next_code = max(gradle_code, max_released_code + 1)
+          extra = next_code - gradle_code
+          if extra <= 0:
+              next_ver_name = gradle_name
+          else:
+              next_ver_name = f"{gradle_name}.{extra}"
+
+          # Ensure unique git tag for the new release
+          git_tags_out = subprocess.check_output(["git", "tag"], text=True).splitlines()
+          existing_tags.update(t.strip() for t in git_tags_out if t.strip())
+
+          candidate_tag = f"v{next_ver_name}"
+          if candidate_tag in existing_tags:
+              candidate_tag = f"v{next_ver_name}-b{next_code}"
+          if candidate_tag in existing_tags:
+              candidate_tag = f"v{next_ver_name}-b{next_code}-{os.environ.get('GITHUB_RUN_NUMBER', '1')}"
+
+          # Patch app/build.gradle.kts temporarily inside CI runner so APK matches update.json
+          patched_text = re.sub(
+              r"(versionCode\s*=\s*)\d+",
+              rf"\g<1>{next_code}",
+              gradle_text,
+              count=1,
+          )
+          patched_text = re.sub(
+              r'(versionName\s*=\s*")[^"]+(")',
+              rf'\g<1>{next_ver_name}\g<2>',
+              patched_text,
+              count=1,
+          )
+          with open(gradle_path, "w", encoding="utf-8") as f:
+              f.write(patched_text)
+
+          input_notes = (os.environ.get("INPUT_NOTES") or "").strip()
+          head_msg = (os.environ.get("HEAD_COMMIT_MSG") or "").strip()
+          headline = head_msg.splitlines()[0].strip() if head_msg else ""
+          if not input_notes:
+              if headline and not headline.lower().startswith("merge "):
+                  user_notes = f"PingHandle v{next_ver_name} — {headline}"
+              else:
+                  user_notes = f"PingHandle v{next_ver_name} (Build {next_code}) is ready to install."
+          else:
+              user_notes = input_notes
+
+          release_body = f"{user_notes}\n\nversionCode: {next_code}\nversionName: {next_ver_name}"
+
+          env_file = os.environ["GITHUB_ENV"]
+          with open(env_file, "a", encoding="utf-8") as env_f:
+              env_f.write(f"VERSION_CODE={next_code}\n")
+              env_f.write(f"VERSION_NAME={next_ver_name}\n")
+              env_f.write(f"RELEASE_TAG={candidate_tag}\n")
+              env_f.write("USER_NOTES<<EOF_NOTES\n" + user_notes + "\nEOF_NOTES\n")
+              env_f.write("RELEASE_BODY<<EOF_BODY\n" + release_body + "\nEOF_BODY\n")
+
+          print(f"Resolved build: versionCode={next_code}, versionName={next_ver_name}, tag={candidate_tag}")
+          PY
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk PingHandle.apk
+          ls -lh PingHandle.apk
+
+      - name: Restore temporary Gradle version patch
+        if: always()
+        run: git checkout -- app/build.gradle.kts
+
+      - name: Publish GitHub Release with PingHandle.apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${RELEASE_TAG}" PingHandle.apk \
+            --title "PingHandle v${VERSION_NAME}" \
+            --notes "${RELEASE_BODY}"
+
+      - name: Update update.json and commit
+        run: |
+          rm -f PingHandle.apk
+          python3 - <<'PY'
+          import json
+          import os
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["RELEASE_TAG"]
+          code = int(os.environ["VERSION_CODE"])
+          ver_name = os.environ["VERSION_NAME"]
+          notes = (os.environ.get("USER_NOTES") or "").strip() or f"PingHandle v{ver_name} is ready to install."
+
+          payload = {
+              "versionCode": code,
+              "versionName": ver_name,
+              "apkUrl": f"https://github.com/{repo}/releases/download/{tag}/PingHandle.apk",
+              "releaseNotes": notes,
+              "forceUpdate": False,
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          print("Updated update.json:", payload)
+          PY
+
+          if git diff --quiet update.json; then
+            echo "No changes to update.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "chore: update update.json to v${VERSION_NAME} (code ${VERSION_CODE}) [skip ci]"
+          git pull --rebase -X ours origin "${{ github.ref_name }}" || true
+          git push origin HEAD:"${{ github.ref_name }}"

@@ -576,14 +576,6 @@ fun ProfileDrawerModal(
                                 }
                             }
 
-                            Text(
-                                text = "${strings.devWhatsappText} ${strings.devWhatsappUrl}",
-                                fontSize = 11.5.sp,
-                                lineHeight = 16.sp,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                color = Color(0xFFCBD5E1)
-                            )
-
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)

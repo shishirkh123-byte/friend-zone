@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -179,6 +180,7 @@ fun StoryRoomScreen(
         (videoSyncState?.hasActiveVideo == true)
     val isAnyStoryPlaying = (coListeningState.syncState?.isPlaying == true) ||
         (videoSyncState?.isPlaying == true)
+    val isImmersiveMediaView = hasAnyStoryMedia && showNightScene
 
     LaunchedEffect(
         isAnyStoryPlaying,
@@ -188,6 +190,16 @@ fun StoryRoomScreen(
         if (isAnyStoryPlaying && hasAnyStoryMedia) {
             showNightScene = true
         }
+    }
+
+    LaunchedEffect(hasAnyStoryMedia) {
+        if (!hasAnyStoryMedia) {
+            showNightScene = false
+        }
+    }
+
+    BackHandler(enabled = isImmersiveMediaView) {
+        showNightScene = false
     }
 
     LaunchedEffect(editingMessage?.id) {
@@ -228,9 +240,21 @@ fun StoryRoomScreen(
             .fillMaxSize()
             .imePadding()
     ) {
+        // Full-screen animated wallpaper behind player in immersive media mode
+        if (isImmersiveMediaView) {
+            NightPondStoryCanvas(
+                strings = strings,
+                isPlaying = isAnyStoryPlaying,
+                showBackButton = false,
+                onBackToChat = { showNightScene = false },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
         Column(modifier = Modifier.fillMaxSize()) {
-            // Frosted Top Bar
-            Row(
+            if (!isImmersiveMediaView) {
+                // Frosted Top Bar (hidden during immersive music/video playback)
+                Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
@@ -503,6 +527,7 @@ fun StoryRoomScreen(
                     }
                 }
             }
+            }
 
             // Synced Group Audio Player
             AnimatedVisibility(visible = coListeningState.syncState?.hasActiveTrack == true) {
@@ -513,7 +538,8 @@ fun StoryRoomScreen(
                     onSeekFinished = onSeekCoListening,
                     onResync = onResyncCoListening,
                     onChangeTrack = { showCoListenDialog = true },
-                    onClearTrack = onClearCoListeningTrack
+                    onClearTrack = onClearCoListeningTrack,
+                    minimalOverlayMode = isImmersiveMediaView
                 )
             }
 
@@ -529,23 +555,42 @@ fun StoryRoomScreen(
                             onUpdatePlayback = onUpdateYoutubePlayback,
                             onResync = onResyncYoutube,
                             onChangeVideo = { showYoutubeDialog = true },
-                            onClearVideo = onClearYoutubeVideo
+                            onClearVideo = onClearYoutubeVideo,
+                            minimalOverlayMode = isImmersiveMediaView
                         )
                     }
                 }
             }
 
-            // Full-area Night Pond Story Live Animation directly below YouTube / Audio player (pure scenery + 1 Back button)
-            if (hasAnyStoryMedia && showNightScene) {
-                NightPondStoryCanvas(
-                    strings = strings,
-                    isPlaying = isAnyStoryPlaying,
-                    showBackButton = true,
-                    onBackToChat = { showNightScene = false },
+            // Open animated Night Pond wallpaper space below player (only single Back button)
+            if (isImmersiveMediaView) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                )
+                ) {
+                    Surface(
+                        onClick = { showNightScene = false },
+                        shape = CircleShape,
+                        color = palette.bgElevated.copy(alpha = 0.82f),
+                        border = BorderStroke(1.dp, palette.borderStrong),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(14.dp)
+                            .testTag("story_scene_back_button")
+                            .size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = strings.backToChatBtn,
+                                tint = palette.accent,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
             } else {
                 if (hasAnyStoryMedia) {
                     Row(

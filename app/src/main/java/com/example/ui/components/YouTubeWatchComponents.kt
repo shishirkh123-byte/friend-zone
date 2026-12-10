@@ -100,6 +100,7 @@ fun YouTubeWatchTogetherBar(
     onResync: () -> Unit,
     onChangeVideo: () -> Unit,
     onClearVideo: () -> Unit,
+    minimalOverlayMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (!sync.hasActiveVideo) return
@@ -339,62 +340,35 @@ fun YouTubeWatchTogetherBar(
         0.0,
         if (totalDurationSec > 0.0) totalDurationSec else Double.MAX_VALUE
     )
-    val statusText = if (sync.isPlaying) {
-        "${strings.syncedWithPrefix}${sync.controlledBy} • ${strings.playingLabel}"
-    } else {
-        "${strings.syncedWithPrefix}${sync.controlledBy} • ${strings.pausedLabel}"
-    }
 
-    Column(
-        modifier = modifier
+    val containerShape = if (minimalOverlayMode) RoundedCornerShape(20.dp) else RoundedCornerShape(0.dp)
+    val containerModifier = if (minimalOverlayMode) {
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .clip(containerShape)
+            .background(Color(0xFF040A18).copy(alpha = 0.68f))
+            .border(BorderStroke(1.dp, palette.borderSubtle.copy(alpha = 0.55f)), containerShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    } else {
+        modifier
             .fillMaxWidth()
             .background(Color(0xFF071124).copy(alpha = 0.88f))
             .border(BorderStroke(1.dp, palette.borderStrong))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    }
+
+    Column(
+        modifier = containerModifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Header Row: YouTube badge + title + Expand + Re-Sync
+        // Minimal Header Row: ONLY Full View + Re-Sync (no YouTube title or attribution clutter)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFFEF4444).copy(alpha = 0.22f))
-                    .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.65f), RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.SmartDisplay,
-                    contentDescription = strings.watchTogetherTitle,
-                    tint = Color(0xFFF87171),
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = sync.videoTitle.ifBlank { strings.watchTogetherTitle },
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = palette.inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${strings.sharedByPrefix}${sync.sharedBy.ifBlank { sync.controlledBy }} • $statusText",
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (sync.isPlaying) OnlineGreen else palette.inkMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            // Expand / Collapse Video Viewport
+            // Full View (Expand / Collapse Video Viewport)
             Surface(
                 onClick = { isExpandedHeight = !isExpandedHeight },
                 shape = CircleShape,
@@ -407,7 +381,7 @@ fun YouTubeWatchTogetherBar(
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(10.dp)) {
                     Icon(
                         imageVector = if (isExpandedHeight) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                        contentDescription = "Toggle size",
+                        contentDescription = "Full view",
                         tint = palette.inkPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -425,19 +399,19 @@ fun YouTubeWatchTogetherBar(
                     .heightIn(min = 48.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Sync,
                         contentDescription = strings.resyncBtn,
                         tint = palette.accent,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = strings.resyncBtn,
-                        fontSize = 11.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.inkPrimary
                     )
@@ -446,7 +420,7 @@ fun YouTubeWatchTogetherBar(
         }
 
         // Inline YouTube IFrame Player Viewport
-        val playerHeight = if (isExpandedHeight) 280.dp else 192.dp
+        val playerHeight = if (isExpandedHeight) 300.dp else 192.dp
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -712,7 +686,6 @@ fun YouTubeSetupDialog(
 ) {
     val palette = LocalPingPalette.current
     var urlInput by remember { mutableStateOf("") }
-    var titleInput by remember { mutableStateOf("") }
     var showUrlError by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -812,33 +785,6 @@ fun YouTubeSetupDialog(
                         .fillMaxWidth()
                 )
 
-                OutlinedTextField(
-                    value = titleInput,
-                    onValueChange = { titleInput = it },
-                    placeholder = {
-                        Text(
-                            text = strings.youtubeTitlePlaceholder,
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B)
-                        )
-                    },
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 12.5.sp,
-                        color = Color.White
-                    ),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = palette.accent,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-                        focusedContainerColor = Color.Black.copy(alpha = 0.45f),
-                        unfocusedContainerColor = Color.Black.copy(alpha = 0.45f)
-                    ),
-                    modifier = Modifier
-                        .testTag("youtube_title_input")
-                        .fillMaxWidth()
-                )
-
                 if (showUrlError) {
                     Text(
                         text = strings.invalidYoutubeUrlError,
@@ -855,7 +801,7 @@ fun YouTubeSetupDialog(
                         if (validId == null) {
                             showUrlError = true
                         } else {
-                            val started = onShareYoutubeUrl(urlInput.trim(), titleInput)
+                            val started = onShareYoutubeUrl(urlInput.trim(), "")
                             if (started) {
                                 onDismiss()
                             } else {

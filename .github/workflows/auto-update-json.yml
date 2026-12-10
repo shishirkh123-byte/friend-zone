@@ -22,11 +22,15 @@ jobs:
           RELEASE_NAME: ${{ github.event.release.name }}
           RELEASE_BODY: ${{ github.event.release.body }}
           ASSETS_JSON: ${{ toJson(github.event.release.assets) }}
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           python3 - <<'PY'
+          import glob
           import json
           import os
           import re
+          import subprocess
+          import urllib.request
 
           tag = (os.environ.get("TAG_NAME") or "").strip()
           rel_name = (os.environ.get("RELEASE_NAME") or "").strip()
@@ -46,6 +50,32 @@ jobs:
               print("No .apk asset attached to this release yet; skipping update.json update.")
               raise SystemExit(0)
 
+          apk_code = None
+          apk_ver_name = None
+
+          # Try reading the exact versionCode and versionName baked inside the uploaded APK
+          android_home = os.environ.get("ANDROID_HOME") or "/usr/local/lib/android/sdk"
+          aapt2_list = sorted(glob.glob(f"{android_home}/build-tools/*/aapt2"))
+          if aapt2_list:
+              aapt2 = aapt2_list[-1]
+              tmp_apk = "/tmp/release_asset.apk"
+              try:
+                  req = urllib.request.Request(apk_url, headers={"User-Agent": "PingHandle-CI"})
+                  with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_apk, "wb") as out:
+                      out.write(resp.read())
+                  out_txt = subprocess.check_output([aapt2, "dump", "badging", tmp_apk], text=True)
+                  m_code = re.search(r"versionCode='(\d+)'", out_txt)
+                  m_name = re.search(r"versionName='([^']+)'", out_txt)
+                  if m_code:
+                      apk_code = int(m_code.group(1))
+                  if m_name:
+                      apk_ver_name = m_name.group(1).strip().lstrip("vV")
+              except Exception as exc:
+                  print("aapt2 inspection fallback:", exc)
+              finally:
+                  if os.path.exists(tmp_apk):
+                      os.remove(tmp_apk)
+
           prev_code = 1
           prev_name = ""
           if os.path.exists("update.json"):
@@ -57,10 +87,12 @@ jobs:
               except Exception:
                   pass
 
-          clean_ver = (tag or rel_name or str(prev_code + 1)).lstrip("vV").strip()
-          m = re.search(r"versionCode\s*[:=]\s*(\d+)", body, re.IGNORECASE)
-          if m:
-              next_code = int(m.group(1))
+          clean_ver = (apk_ver_name or tag or rel_name or str(prev_code + 1)).lstrip("vV").strip()
+          m_body_code = re.search(r"versionCode\s*[:=]\s*(\d+)", body, re.IGNORECASE)
+          if apk_code:
+              next_code = apk_code
+          elif m_body_code:
+              next_code = int(m_body_code.group(1))
           elif clean_ver != prev_name:
               next_code = prev_code + 1
           else:
@@ -89,5 +121,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add update.json
-          git commit -m "chore: update update.json for release ${{ github.event.release.tag_name }}"
+          git commit -m "chore: update update.json for release ${{ github.event.release.tag_name }} [skip ci]"
           git push

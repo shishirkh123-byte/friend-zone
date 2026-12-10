@@ -135,6 +135,7 @@ fun CoListeningPlayerBar(
     onResync: () -> Unit,
     onChangeTrack: () -> Unit,
     onClearTrack: () -> Unit,
+    minimalOverlayMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val sync = state.syncState ?: return
@@ -153,58 +154,39 @@ fun CoListeningPlayerBar(
         }
     }
 
-    val statusText = when {
-        state.isBuffering -> strings.bufferingLabel
-        sync.isPlaying -> "${strings.syncedWithPrefix}${sync.controlledBy} • ${strings.playingLabel}"
-        else -> "${strings.syncedWithPrefix}${sync.controlledBy} • ${strings.pausedLabel}"
-    }
-
-    Column(
-        modifier = modifier
+    val containerShape = if (minimalOverlayMode) RoundedCornerShape(20.dp) else RoundedCornerShape(0.dp)
+    val containerModifier = if (minimalOverlayMode) {
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .clip(containerShape)
+            .background(Color(0xFF040A18).copy(alpha = 0.68f))
+            .border(BorderStroke(1.dp, palette.borderSubtle.copy(alpha = 0.55f)), containerShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    } else {
+        modifier
             .fillMaxWidth()
             .background(Color.Black.copy(alpha = 0.44f))
             .border(BorderStroke(1.dp, palette.borderSubtle))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    }
+
+    Column(
+        modifier = containerModifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Header Row: Track title + Shared by + Sync badge
+        // Minimal Header Row: ONLY Re-Sync (+ subtle buffering hint only when buffering)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = if (state.isBuffering) Arrangement.SpaceBetween else Arrangement.End
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(palette.accentSoft)
-                    .border(1.dp, palette.borderStrong, RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Headphones,
-                    contentDescription = strings.listenTogetherTitle,
-                    tint = palette.accent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
+            if (state.isBuffering) {
                 Text(
-                    text = sync.trackTitle.ifBlank { strings.listenTogetherTitle },
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = palette.inkPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${strings.sharedByPrefix}${sync.sharedBy.ifBlank { sync.controlledBy }} • $statusText",
-                    fontSize = 10.5.sp,
+                    text = strings.bufferingLabel,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (sync.isPlaying) OnlineGreen else palette.inkMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = palette.inkMuted
                 )
             }
 
@@ -216,22 +198,22 @@ fun CoListeningPlayerBar(
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
                 modifier = Modifier
                     .testTag("co_listen_resync")
-                    .heightIn(min = 36.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Sync,
                         contentDescription = strings.resyncBtn,
                         tint = palette.accent,
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = strings.resyncBtn,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.inkPrimary
                     )
