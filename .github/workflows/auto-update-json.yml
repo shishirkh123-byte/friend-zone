@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: sync-update-json-${{ github.event.repository.default_branch }}
+  cancel-in-progress: false
+
 jobs:
   sync-update-json:
     runs-on: ubuntu-latest
