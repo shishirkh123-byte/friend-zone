@@ -1,0 +1,6 @@
+{
+  "name": "PingHandle",
+  "description": "Unique nickname communication app with instant handle search, live chat, sonar pings, and multi-theme customization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

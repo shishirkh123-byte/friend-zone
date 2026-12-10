@@ -1,0 +1,2245 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PingHandle — Unique Nickname Communication</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       MULTI-THEME DESIGN TOKENS (CYAN PULSE / CRIMSON EMBER / EMERALD / VIOLET)
+       ========================================================================= */
+    :root,
+    body[data-theme="cyan"] {
+      --bg-deep: #090d16;
+      --bg-elevated: #0f1626;
+      --bg-radial-top: #13223f;
+      --bg-radial-bottom: #05070d;
+      --shell-grad-top: rgba(15, 23, 42, 0.9);
+      --shell-grad-bottom: rgba(9, 13, 22, 0.96);
+      --card-grad-top: rgba(22, 33, 58, 0.76);
+      --card-grad-bottom: rgba(13, 20, 36, 0.84);
+      --accent: #22d3ee;
+      --accent-secondary: #10b981;
+      --accent-soft: rgba(34, 211, 238, 0.16);
+      --border-subtle: rgba(56, 189, 248, 0.25);
+      --border-strong: rgba(34, 211, 238, 0.52);
+      --glow-color: rgba(34, 211, 238, 0.28);
+      --glow-secondary: rgba(16, 185, 129, 0.18);
+      --grid-line: rgba(34, 211, 238, 0.045);
+      --ink-primary: #f8fafc;
+      --ink-muted: #94a3b8;
+    }
+
+    body[data-theme="crimson"] {
+      --bg-deep: #12080c;
+      --bg-elevated: #1e0d14;
+      --bg-radial-top: #38111e;
+      --bg-radial-bottom: #090406;
+      --shell-grad-top: rgba(36, 14, 23, 0.9);
+      --shell-grad-bottom: rgba(16, 7, 11, 0.96);
+      --card-grad-top: rgba(54, 20, 33, 0.76);
+      --card-grad-bottom: rgba(27, 10, 17, 0.84);
+      --accent: #fb7185;
+      --accent-secondary: #f59e0b;
+      --accent-soft: rgba(251, 113, 133, 0.18);
+      --border-subtle: rgba(251, 113, 133, 0.26);
+      --border-strong: rgba(251, 113, 133, 0.54);
+      --glow-color: rgba(251, 113, 133, 0.28);
+      --glow-secondary: rgba(245, 158, 11, 0.18);
+      --grid-line: rgba(251, 113, 133, 0.045);
+      --ink-primary: #fff1f2;
+      --ink-muted: #fda4af;
+    }
+
+    body[data-theme="emerald"] {
+      --bg-deep: #07130f;
+      --bg-elevated: #0c2019;
+      --bg-radial-top: #103326;
+      --bg-radial-bottom: #040a08;
+      --shell-grad-top: rgba(12, 34, 26, 0.9);
+      --shell-grad-bottom: rgba(7, 19, 15, 0.96);
+      --card-grad-top: rgba(18, 48, 37, 0.76);
+      --card-grad-bottom: rgba(10, 26, 20, 0.84);
+      --accent: #34d399;
+      --accent-secondary: #6ee7b7;
+      --accent-soft: rgba(52, 211, 153, 0.18);
+      --border-subtle: rgba(52, 211, 153, 0.26);
+      --border-strong: rgba(52, 211, 153, 0.52);
+      --glow-color: rgba(52, 211, 153, 0.28);
+      --glow-secondary: rgba(110, 231, 183, 0.18);
+      --grid-line: rgba(52, 211, 153, 0.045);
+      --ink-primary: #ecfdf5;
+      --ink-muted: #a7f3d0;
+    }
+
+    body[data-theme="violet"] {
+      --bg-deep: #0e091a;
+      --bg-elevated: #18102d;
+      --bg-radial-top: #2b1952;
+      --bg-radial-bottom: #07040e;
+      --shell-grad-top: rgba(27, 17, 48, 0.9);
+      --shell-grad-bottom: rgba(14, 9, 26, 0.96);
+      --card-grad-top: rgba(41, 25, 72, 0.76);
+      --card-grad-bottom: rgba(21, 13, 39, 0.84);
+      --accent: #c084fc;
+      --accent-secondary: #f472b6;
+      --accent-soft: rgba(192, 132, 252, 0.18);
+      --border-subtle: rgba(192, 132, 252, 0.27);
+      --border-strong: rgba(192, 132, 252, 0.54);
+      --glow-color: rgba(192, 132, 252, 0.3);
+      --glow-secondary: rgba(244, 114, 182, 0.18);
+      --grid-line: rgba(192, 132, 252, 0.045);
+      --ink-primary: #faf5ff;
+      --ink-muted: #d8b4fe;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Inter", "Noto Sans Bengali", sans-serif;
+      background: radial-gradient(circle at 18% 12%, var(--bg-radial-top) 0%, var(--bg-deep) 56%, var(--bg-radial-bottom) 100%);
+      color: var(--ink-primary);
+      user-select: none;
+      transition: background 0.35s ease, color 0.25s ease;
+    }
+
+    .font-mono-handle {
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Ambient Cyber Grid & Glows */
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-glow {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(75px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.65;
+      transition: background 0.4s ease;
+    }
+
+    .orb-primary {
+      background: var(--glow-color);
+    }
+
+    .orb-secondary {
+      background: var(--glow-secondary);
+    }
+
+    /* Glass Surfaces */
+    .cyber-shell {
+      background: linear-gradient(160deg, var(--shell-grad-top) 0%, var(--shell-grad-bottom) 100%);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid var(--border-subtle);
+      box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    .cyber-card {
+      background: linear-gradient(145deg, var(--card-grad-top) 0%, var(--card-grad-bottom) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: background 0.3s ease, border-color 0.25s ease;
+    }
+
+    .cyber-card-glow {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 24px var(--accent-soft), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .theme-accent-btn {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+      color: #090d16;
+    }
+
+    .theme-accent-text {
+      color: var(--accent);
+    }
+
+    .theme-accent-bg-soft {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+
+    /* Sonar Ping Ripple Wave Animation */
+    @keyframes sonarPulseRing {
+      0% {
+        transform: scale(0.45);
+        opacity: 0.95;
+      }
+      100% {
+        transform: scale(2.8);
+        opacity: 0;
+      }
+    }
+
+    .sonar-wave {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 16px var(--glow-color);
+      pointer-events: none;
+      animation: sonarPulseRing 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Layer Entry Animation */
+    @keyframes slideInRight {
+      0% {
+        transform: translateX(20px);
+        opacity: 0;
+      }
+      100% {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .layer-enter {
+      animation: slideInRight 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Custom Scrollbar */
+    .dark-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .dark-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dark-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body data-theme="cyan" class="flex items-center justify-center p-2 sm:p-4">
+
+  <!-- Ambient Background Layers -->
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="orb-glow orb-primary w-72 h-72 -top-12 -left-12" aria-hidden="true"></div>
+  <div class="orb-glow orb-secondary w-80 h-80 -bottom-16 -right-16" aria-hidden="true"></div>
+
+  <!-- Main Mobile Shell -->
+  <main id="appShell" class="relative z-10 w-full max-w-[440px] h-full max-h-[860px] rounded-[32px] cyber-shell flex flex-col overflow-hidden">
+
+    <!-- =====================================================================
+         LAYER 1A: GMAIL GATEWAY (SIGN-IN SCREEN)
+         ===================================================================== -->
+    <section id="layerGateway" class="flex-1 flex flex-col justify-between p-6 overflow-y-auto dark-scroll layer-enter">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full theme-accent-btn"></span>
+          <span class="text-xs font-bold tracking-wider uppercase theme-accent-text">PingHandle</span>
+        </div>
+        <div class="inline-flex rounded-xl bg-black/40 border border-white/10 p-0.5">
+          <button type="button" onclick="setLanguage('en')" id="gwLangEn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">EN</button>
+          <button type="button" onclick="setLanguage('bn')" id="gwLangBn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">বাংলা</button>
+        </div>
+      </div>
+
+      <!-- Center Identity & Value Proposition -->
+      <div class="my-auto py-6 text-center space-y-5">
+        <div class="relative mx-auto w-20 h-20 rounded-[26px] cyber-card cyber-card-glow flex items-center justify-center">
+          <svg class="w-10 h-10 theme-accent-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+          </svg>
+          <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full theme-accent-btn border-2 border-black/60 flex items-center justify-center text-[10px] font-extrabold">✓</span>
+        </div>
+
+        <div class="space-y-2">
+          <h1 id="gwTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            One Nickname.<br/>Instant Connection.
+          </h1>
+          <p id="gwSubtitle" class="text-xs sm:text-sm text-slate-300/80 max-w-[305px] mx-auto leading-relaxed">
+            Sign in with Gmail, claim your permanent unique nickname like <span class="font-mono-handle theme-accent-text">@Shishir</span>, and connect without sharing phone numbers.
+          </p>
+        </div>
+
+        <!-- Feature Badges -->
+        <div class="grid grid-cols-3 gap-2 pt-2 text-left">
+          <div class="cyber-card rounded-2xl p-2.5">
+            <p class="theme-accent-text text-sm font-bold">01</p>
+            <p id="gwStep1" class="text-[11px] font-semibold text-slate-200 mt-0.5">Gmail Auth</p>
+          </div>
+          <div class="cyber-card rounded-2xl p-2.5">
+            <p class="theme-accent-text text-sm font-bold">02</p>
+            <p id="gwStep2" class="text-[11px] font-semibold text-slate-200 mt-0.5">Unique @Handle</p>
+          </div>
+          <div class="cyber-card rounded-2xl p-2.5">
+            <p class="theme-accent-text text-sm font-bold">03</p>
+            <p id="gwStep3" class="text-[11px] font-semibold text-slate-200 mt-0.5">Live Ping & Chat</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Google Sign-In Trigger -->
+      <div class="space-y-2.5 pb-1">
+        <button type="button" onclick="openGoogleSignInSheet()" class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm shadow-xl active:scale-[0.98] transition flex items-center justify-center gap-3 cursor-pointer">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28V6.58H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.42l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span id="btnContinueGoogle">Continue with Google</span>
+        </button>
+        <p id="gwPrivacyFootnote" class="text-[11px] text-center text-slate-400">
+          Your nickname is permanently reserved for your Gmail account.
+        </p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         LAYER 1B: UNIQUE NICKNAME CLAIM SCREEN (FIRST-TIME ONBOARDING)
+         ===================================================================== -->
+    <section id="layerClaim" class="hidden flex-1 flex flex-col justify-between p-6 overflow-y-auto dark-scroll layer-enter">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="backToGateway()" class="px-3 py-1.5 rounded-xl cyber-card text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer">
+          ← <span id="claimBackBtn">Back</span>
+        </button>
+        <span id="claimGmailBadge" class="px-3 py-1 rounded-full theme-accent-bg-soft border text-[11px] font-semibold truncate max-w-[215px]">
+          shishirkh123@gmail.com
+        </span>
+      </div>
+
+      <div class="my-auto py-4 space-y-5">
+        <div class="space-y-1.5">
+          <span class="inline-block px-2.5 py-0.5 rounded-full theme-accent-bg-soft border text-[11px] font-bold">
+            STEP 2 OF 2 • IDENTITY LOCK
+          </span>
+          <h2 id="claimTitle" class="text-2xl font-extrabold text-white">
+            Claim Your Unique Nickname
+          </h2>
+          <p id="claimSubtitle" class="text-xs text-slate-300/80 leading-relaxed">
+            Once claimed, nobody else can register this nickname. Friends will search this exact handle to reach you.
+          </p>
+        </div>
+
+        <div class="cyber-card cyber-card-glow rounded-3xl p-4 space-y-3">
+          <!-- Circular Profile Picture Uploader -->
+          <div class="flex items-center gap-3.5 pb-3 border-b border-white/10">
+            <label for="claimAvatarInput" class="relative w-16 h-16 rounded-full theme-accent-btn p-0.5 cursor-pointer group shrink-0">
+              <div id="claimAvatarPreview" class="w-full h-full rounded-full bg-black/80 flex items-center justify-center overflow-hidden text-lg font-extrabold theme-accent-text">
+                S
+              </div>
+              <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full theme-accent-btn text-xs font-extrabold flex items-center justify-center border-2 border-black/70 group-hover:scale-110 transition">
+                📷
+              </span>
+            </label>
+            <input id="claimAvatarInput" type="file" accept="image/*" class="hidden" onchange="handleClaimAvatarSelect(event)" />
+            <div class="min-w-0 flex-1">
+              <p id="claimPhotoTitle" class="text-xs font-extrabold text-white">Profile Picture (Optional)</p>
+              <p id="claimPhotoSub" class="text-[11px] text-slate-400 mt-0.5">Tap the circle to upload a photo from your device</p>
+              <button id="claimRemovePhotoBtn" type="button" onclick="removeClaimAvatar()" class="hidden mt-1 text-[11px] font-bold text-rose-400 hover:text-rose-300 transition cursor-pointer">
+                Remove photo
+              </button>
+            </div>
+          </div>
+
+          <label id="claimInputLabel" for="nicknameClaimInput" class="block text-xs font-bold text-slate-300">
+            Choose Nickname (3–16 characters)
+          </label>
+          <div class="relative flex items-center">
+            <span class="absolute left-3.5 font-mono-handle text-base font-bold theme-accent-text">@</span>
+            <input
+              id="nicknameClaimInput"
+              type="text"
+              maxlength="16"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Shishir"
+              oninput="handleNicknameInput(this.value)"
+              class="w-full pl-8 pr-10 py-3 rounded-2xl bg-black/50 border border-white/15 focus:outline-none font-mono-handle text-base font-bold text-white placeholder-slate-500 transition"
+            />
+            <span id="claimStatusIcon" class="absolute right-3.5 text-sm font-extrabold"></span>
+          </div>
+
+          <!-- Real-Time Availability Feedback -->
+          <div id="claimFeedbackBox" class="min-h-[38px] rounded-xl bg-black/40 border border-white/10 px-3 py-2 flex items-center justify-between gap-2">
+            <p id="claimFeedbackText" class="text-xs font-semibold text-slate-400">
+              Type a nickname like <span class="font-mono-handle theme-accent-text">Shishir</span> to check availability...
+            </p>
+            <button id="claimSuggestionBtn" type="button" onclick="applySuggestedNickname()" class="hidden px-2.5 py-1 rounded-lg theme-accent-bg-soft border font-mono-handle text-[11px] font-bold shrink-0 transition cursor-pointer">
+              Use @Shishir_01
+            </button>
+          </div>
+
+          <!-- Quick Test Chips -->
+          <div class="pt-1">
+            <p id="claimTestHint" class="text-[11px] text-slate-400 mb-1.5">Try testing live availability:</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="fillNicknameDemo('Shishir')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 font-mono-handle text-[11px] font-bold transition cursor-pointer">
+                Shishir (Free)
+              </button>
+              <button type="button" onclick="fillNicknameDemo('Rafi')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 font-mono-handle text-[11px] font-bold transition cursor-pointer">
+                Rafi (Taken)
+              </button>
+              <button type="button" onclick="fillNicknameDemo('Nadia')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 font-mono-handle text-[11px] font-bold transition cursor-pointer">
+                Nadia (Taken)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        id="confirmClaimBtn"
+        type="button"
+        disabled
+        onclick="confirmClaimNickname()"
+        class="w-full py-3.5 px-5 rounded-2xl theme-accent-btn disabled:opacity-40 font-extrabold text-sm shadow-lg active:scale-[0.98] transition cursor-pointer disabled:cursor-not-allowed"
+      >
+        <span id="confirmClaimLabel">Lock Nickname & Enter Hub</span>
+      </button>
+    </section>
+
+    <!-- =====================================================================
+         LAYER 2: MAIN HUB & HERO SEARCH DOCK (HOME & DISCOVERY)
+         ===================================================================== -->
+    <section id="layerHub" class="hidden flex-1 flex flex-col overflow-hidden layer-enter">
+      <!-- Top Bar: Avatar + @Nickname + Settings Gear -->
+      <header class="px-4 pt-4 pb-3 border-b border-white/10 bg-black/30 flex items-center justify-between gap-2">
+        <button type="button" onclick="openProfileDrawer()" class="flex items-center gap-2.5 text-left group min-w-0 cursor-pointer">
+          <div class="relative shrink-0">
+            <div id="hubOwnAvatar" class="w-10 h-10 rounded-full theme-accent-btn font-extrabold text-sm flex items-center justify-center shadow-md overflow-hidden">
+              S
+            </div>
+            <span id="hubOwnStatusDot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-black/70"></span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="hubOwnHandle" class="font-mono-handle text-sm font-extrabold text-white transition truncate">@Shishir</span>
+              <span onclick="event.stopPropagation(); copyOwnHandle()" class="px-1.5 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-bold theme-accent-text transition cursor-pointer" title="Copy handle">
+                Copy
+              </span>
+            </div>
+            <p id="hubOwnStatusText" class="text-[11px] text-emerald-400 font-semibold">● Online & Discoverable</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="openProfileDrawer()" class="w-9 h-9 rounded-xl cyber-card flex items-center justify-center text-slate-200 hover:text-white transition shrink-0 cursor-pointer" title="Settings & Themes">
+          ⚙
+        </button>
+      </header>
+
+      <!-- Scrollable Discovery & Connections Area -->
+      <div class="flex-1 overflow-y-auto dark-scroll p-4 space-y-4">
+
+        <!-- Hero Nickname Search Dock -->
+        <div class="cyber-card cyber-card-glow rounded-3xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span id="searchDockTitle" class="text-xs font-extrabold uppercase tracking-wider theme-accent-text">
+              Find by Unique Nickname
+            </span>
+            <span id="directoryCountBadge" class="text-[11px] font-semibold text-slate-400">4 handles</span>
+          </div>
+
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 theme-accent-text absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="heroSearchInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              oninput="handleSearchInput(this.value)"
+              placeholder="Search @Rafi, @Nadia, @Tanvir..."
+              class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-black/50 border border-white/15 focus:outline-none text-xs font-semibold text-white placeholder-slate-500 transition"
+            />
+            <button id="clearSearchBtn" type="button" onclick="clearHeroSearch()" class="hidden absolute right-2.5 w-6 h-6 rounded-full bg-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer">
+              ✕
+            </button>
+          </div>
+
+          <!-- Quick Discovery Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <span id="quickTryLabel" class="text-[10px] font-bold text-slate-400 shrink-0">Quick search:</span>
+            <button type="button" onclick="quickFillSearch('Rafi')" class="px-2 py-0.5 rounded-lg bg-black/40 hover:bg-black/60 border border-white/10 font-mono-handle text-[11px] theme-accent-text shrink-0 transition cursor-pointer">@Rafi</button>
+            <button type="button" onclick="quickFillSearch('Nadia')" class="px-2 py-0.5 rounded-lg bg-black/40 hover:bg-black/60 border border-white/10 font-mono-handle text-[11px] theme-accent-text shrink-0 transition cursor-pointer">@Nadia</button>
+            <button type="button" onclick="quickFillSearch('Tanvir')" class="px-2 py-0.5 rounded-lg bg-black/40 hover:bg-black/60 border border-white/10 font-mono-handle text-[11px] theme-accent-text shrink-0 transition cursor-pointer">@Tanvir</button>
+            <button type="button" onclick="quickFillSearch('Arif')" class="px-2 py-0.5 rounded-lg bg-black/40 hover:bg-black/60 border border-white/10 font-mono-handle text-[11px] theme-accent-text shrink-0 transition cursor-pointer">@Arif</button>
+          </div>
+        </div>
+
+        <!-- Live Search Results Container -->
+        <div id="searchResultsSection" class="hidden space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 id="searchResultsHeading" class="text-xs font-extrabold uppercase tracking-wider theme-accent-text">
+              Search Results
+            </h3>
+            <span id="searchResultsCount" class="text-[11px] text-slate-400">0 found</span>
+          </div>
+          <div id="searchResultsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Connected Contacts -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 id="connectionsHeading" class="text-xs font-extrabold uppercase tracking-wider text-slate-200">
+              Connected Contacts
+            </h3>
+            <span id="onlineFriendsCount" class="text-[11px] font-semibold text-emerald-400">0 online</span>
+          </div>
+
+          <div id="activeConnectionsList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         LAYER 3: LIVE COMMUNICATION SPACE (CHAT & QUICK SONAR PING)
+         ===================================================================== -->
+    <section id="layerChat" class="hidden flex-1 flex flex-col overflow-hidden layer-enter">
+      <!-- Chat Top Bar -->
+      <header class="px-4 py-3 border-b border-white/10 bg-black/40 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button type="button" onclick="closeChatLayer()" class="w-8 h-8 rounded-xl cyber-card flex items-center justify-center text-slate-200 hover:text-white active:scale-95 transition shrink-0 cursor-pointer">
+            ←
+          </button>
+          <div class="relative shrink-0">
+            <div id="chatPeerAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-500 to-indigo-500 text-white font-extrabold text-sm flex items-center justify-center overflow-hidden">
+              R
+            </div>
+            <span id="chatPeerDot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-black/70"></span>
+          </div>
+          <div class="min-w-0">
+            <h2 id="chatPeerHandle" class="font-mono-handle text-sm font-extrabold text-white truncate">@Rafi</h2>
+            <p id="chatPeerStatus" class="text-[11px] text-emerald-400 font-medium truncate">Online • Ready to ping</p>
+          </div>
+        </div>
+
+        <!-- Instant Sonar Ping Button -->
+        <button id="sonarPingBtn" type="button" onclick="triggerQuickPing()" class="relative px-3.5 py-2 rounded-xl theme-accent-bg-soft border text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition shrink-0 overflow-visible cursor-pointer">
+          <span id="sonarWaveAnchor" class="relative flex items-center justify-center">
+            <span>📡</span>
+          </span>
+          <span id="btnQuickPingLabel">Ping</span>
+        </button>
+      </header>
+
+      <!-- Live Messages Feed -->
+      <div id="chatMessagesFeed" class="flex-1 overflow-y-auto dark-scroll p-4 space-y-3"></div>
+
+      <!-- Typing Indicator Strip -->
+      <div id="chatTypingStrip" class="hidden px-4 py-1.5 text-[11px] font-semibold theme-accent-text flex items-center gap-2">
+        <span class="inline-flex gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-current animate-bounce"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style="animation-delay: 120ms"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-current animate-bounce" style="animation-delay: 240ms"></span>
+        </span>
+        <span id="chatTypingText">@Rafi is typing...</span>
+      </div>
+
+      <!-- Quick Chips + Message Input -->
+      <div class="p-3 border-t border-white/10 bg-black/45 space-y-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button type="button" onclick="sendQuickChip('👋 Ping!')" class="px-2.5 py-1 rounded-full cyber-card text-[11px] font-bold text-slate-200 shrink-0 transition cursor-pointer">👋 Ping</button>
+          <button type="button" onclick="sendQuickChip('🎮 Match?')" class="px-2.5 py-1 rounded-full cyber-card text-[11px] font-bold text-slate-200 shrink-0 transition cursor-pointer">🎮 Match?</button>
+          <button type="button" onclick="sendQuickChip('📞 Call?')" class="px-2.5 py-1 rounded-full cyber-card text-[11px] font-bold text-slate-200 shrink-0 transition cursor-pointer">📞 Call?</button>
+          <button type="button" onclick="sendQuickChip('⚡ Free now?')" class="px-2.5 py-1 rounded-full cyber-card text-[11px] font-bold text-slate-200 shrink-0 transition cursor-pointer">⚡ Free now?</button>
+        </div>
+
+        <form onsubmit="handleSendMessage(event)" class="flex items-center gap-2">
+          <input
+            id="chatMessageInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Write a message..."
+            class="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/15 focus:outline-none text-xs font-medium text-white placeholder-slate-500 transition"
+          />
+          <button type="submit" class="px-4 py-2.5 rounded-2xl theme-accent-btn font-extrabold text-xs shadow-md active:scale-95 transition shrink-0 cursor-pointer">
+            <span id="btnSendLabel">Send</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODAL: SIMULATED GOOGLE ACCOUNT PICKER + CUSTOM GMAIL INPUT
+         ===================================================================== -->
+    <div id="googlePickerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="pickerHeading">
+      <div class="cyber-shell cyber-card-glow w-full max-w-[380px] rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider theme-accent-text">Google Identity</p>
+            <h3 id="pickerHeading" class="text-base font-extrabold text-white">Choose a Gmail Account</h3>
+          </div>
+          <button type="button" onclick="closeGoogleSignInSheet()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <!-- Sample Gmail Accounts List -->
+        <div id="sampleAccountsList" class="space-y-2"></div>
+
+        <!-- Custom Gmail Form -->
+        <form onsubmit="handleCustomGmailLogin(event)" class="pt-2 border-t border-white/10 space-y-2">
+          <label for="customGmailInput" class="block text-[11px] font-bold text-slate-300">Or enter another Gmail address</label>
+          <div class="flex gap-2">
+            <input id="customGmailInput" type="email" required placeholder="yourname@gmail.com" class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/15 focus:outline-none text-xs text-white placeholder-slate-500" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl theme-accent-btn text-xs font-extrabold transition cursor-pointer">Go</button>
+          </div>
+          <p id="customGmailError" class="hidden text-[11px] font-semibold text-rose-400"></p>
+        </form>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         LAYER 4: PROFILE, COLOUR THEME, SOUND, LANGUAGE & PRIVACY DRAWER
+         ===================================================================== -->
+    <div id="profileDrawerModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="cyber-shell cyber-card-glow w-full max-w-[390px] rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto dark-scroll">
+        <div class="flex items-center justify-between">
+          <h3 id="drawerTitle" class="text-base font-extrabold text-white">Identity & Privacy</h3>
+          <button type="button" onclick="closeProfileDrawer()" class="w-8 h-8 rounded-full bg-white/10 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <!-- Locked Nickname Card + Avatar Upload/Remove -->
+        <div class="cyber-card cyber-card-glow rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <label for="drawerAvatarInput" class="relative w-14 h-14 rounded-full theme-accent-btn p-0.5 cursor-pointer group shrink-0">
+                <div id="drawerAvatarPreview" class="w-full h-full rounded-full bg-black/80 flex items-center justify-center overflow-hidden text-base font-extrabold theme-accent-text">
+                  S
+                </div>
+                <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full theme-accent-btn text-[10px] font-extrabold flex items-center justify-center border-2 border-black/70 group-hover:scale-110 transition">
+                  📷
+                </span>
+              </label>
+              <input id="drawerAvatarInput" type="file" accept="image/*" class="hidden" onchange="handleDrawerAvatarSelect(event)" />
+              <div class="min-w-0">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">🔒 Permanently Locked</span>
+                <p id="drawerHandleText" class="font-mono-handle text-lg font-extrabold text-white truncate mt-0.5">@Shishir</p>
+                <p id="drawerEmailText" class="text-[11px] text-slate-400 truncate">shishirkh123@gmail.com</p>
+              </div>
+            </div>
+            <button type="button" onclick="copyOwnHandle()" class="px-3 py-2 rounded-xl theme-accent-bg-soft border text-xs font-extrabold shrink-0 transition cursor-pointer">
+              Copy ID
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-white/10">
+            <label for="drawerAvatarInput" id="drawerChangePhotoBtn" class="flex-1 py-1.5 px-3 rounded-xl bg-black/40 hover:bg-black/60 border border-white/10 text-center text-[11px] font-bold theme-accent-text cursor-pointer transition">
+              Upload / Change Photo
+            </label>
+            <button id="drawerRemovePhotoBtn" type="button" onclick="removeDrawerAvatar()" class="hidden py-1.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] font-bold text-rose-300 transition cursor-pointer">
+              Remove
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Theme Colour Switcher -->
+        <div class="cyber-card rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p id="themeSectionTitle" class="text-xs font-bold text-white">Colour Theme</p>
+              <p id="themeSectionSub" class="text-[11px] text-slate-400">Switch app accent & surface mood</p>
+            </div>
+            <span id="activeThemeBadge" class="px-2 py-0.5 rounded-full theme-accent-bg-soft border text-[10px] font-extrabold shrink-0">Cyan Pulse</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="themeOpt-cyan" onclick="setColourTheme('cyan')" class="p-2 rounded-xl bg-black/40 border border-white/10 flex items-center gap-2 text-left transition cursor-pointer">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-cyan-400 to-emerald-400 shrink-0"></span>
+              <span class="text-[11px] font-bold text-white truncate">Cyan Pulse</span>
+            </button>
+            <button type="button" id="themeOpt-crimson" onclick="setColourTheme('crimson')" class="p-2 rounded-xl bg-black/40 border border-white/10 flex items-center gap-2 text-left transition cursor-pointer">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-rose-400 to-amber-500 shrink-0"></span>
+              <span class="text-[11px] font-bold text-white truncate">Crimson Ember</span>
+            </button>
+            <button type="button" id="themeOpt-emerald" onclick="setColourTheme('emerald')" class="p-2 rounded-xl bg-black/40 border border-white/10 flex items-center gap-2 text-left transition cursor-pointer">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-emerald-400 to-teal-200 shrink-0"></span>
+              <span class="text-[11px] font-bold text-white truncate">Emerald Signal</span>
+            </button>
+            <button type="button" id="themeOpt-violet" onclick="setColourTheme('violet')" class="p-2 rounded-xl bg-black/40 border border-white/10 flex items-center gap-2 text-left transition cursor-pointer">
+              <span class="w-4 h-4 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 shrink-0"></span>
+              <span class="text-[11px] font-bold text-white truncate">Violet Prism</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings & Privacy Toggles -->
+        <div class="space-y-2.5">
+          <!-- Sound Effects Toggle -->
+          <div class="cyber-card rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <p id="privSoundTitle" class="text-xs font-bold text-white">Sound Effects</p>
+              <p id="privSoundSub" class="text-[11px] text-slate-400">Sonar ping & message chimes</p>
+            </div>
+            <button id="toggleSoundDrawerBtn" type="button" onclick="toggleSound()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+              ON
+            </button>
+          </div>
+
+          <!-- Language Switcher -->
+          <div class="cyber-card rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <p id="privLangTitle" class="text-xs font-bold text-white">Language</p>
+              <p id="privLangSub" class="text-[11px] text-slate-400">English / বাংলা</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-black/45 border border-white/10 p-0.5">
+              <button type="button" onclick="setLanguage('en')" id="drawerLangEn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">EN</button>
+              <button type="button" onclick="setLanguage('bn')" id="drawerLangBn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer">বাংলা</button>
+            </div>
+          </div>
+
+          <!-- Hide from Search / Discoverability Toggle -->
+          <div class="cyber-card rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <p id="privDiscoverTitle" class="text-xs font-bold text-white">Discoverable in Search</p>
+              <p id="privDiscoverSub" class="text-[11px] text-slate-400">Toggle OFF to hide from search</p>
+            </div>
+            <button id="toggleDiscoverBtn" type="button" onclick="togglePrivacySetting('discoverable')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+              ON
+            </button>
+          </div>
+
+          <!-- Online Status Toggle -->
+          <div class="cyber-card rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <p id="privOnlineTitle" class="text-xs font-bold text-white">Show Online Status</p>
+              <p id="privOnlineSub" class="text-[11px] text-slate-400">Display green active dot to contacts</p>
+            </div>
+            <button id="toggleOnlineBtn" type="button" onclick="togglePrivacySetting('showOnline')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+              ON
+            </button>
+          </div>
+        </div>
+
+        <!-- Switch / Sign Out Account -->
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <p id="switchAccountHint" class="text-[11px] text-slate-400 leading-relaxed">
+            Switch to another Gmail account to verify that your claimed nickname stays permanently locked.
+          </p>
+          <button type="button" onclick="signOutAndSwitchAccount()" class="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-extrabold transition cursor-pointer">
+            <span id="btnSignOutLabel">Sign Out / Switch Gmail Account</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-Blocking Toast Banner -->
+    <div id="toastNotification" class="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-black/90 border theme-accent-text text-xs font-bold shadow-2xl opacity-0 transition-opacity duration-200 whitespace-nowrap" style="border-color: var(--border-strong);">
+      Ready
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================================
+       STATE, SAMPLE DIRECTORY & LOCALIZATION CONFIGURATION
+       ========================================================================= */
+    const STORAGE_KEY = 'pinghandle_prototype_v3';
+
+    const SAMPLE_GMAIL_ACCOUNTS = [
+      { email: 'shishirkh123@gmail.com', defaultName: 'Shishir Khan' },
+      { email: 'nadia.rahman@gmail.com', defaultName: 'Nadia Rahman' }
+    ];
+
+    // Pre-taken nicknames so uniqueness validation works right away (rafi, nadia, tanvir, arif)
+    const SEED_DIRECTORY = [
+      {
+        handle: 'Rafi',
+        displayName: 'Rafi Ahmed',
+        online: true,
+        discoverable: true,
+        vibe: 'Ready for a match • Online',
+        avatar: null,
+        replies: [
+          'Got your ping! What are we jumping into?',
+          'Loud and clear on @Rafi! Want to play or chat?',
+          'Saw that wave instantly—let’s go!'
+        ]
+      },
+      {
+        handle: 'Nadia',
+        displayName: 'Nadia Islam',
+        online: true,
+        discoverable: true,
+        vibe: 'Coding & pinging • Online',
+        avatar: null,
+        replies: [
+          'Hey! Just got your signal on @Nadia.',
+          'Give me two mins and I am completely free!',
+          'That sonar ping sound is so crisp!'
+        ]
+      },
+      {
+        handle: 'Tanvir',
+        displayName: 'Tanvir Hasan',
+        online: true,
+        discoverable: true,
+        vibe: 'In voice lobby • Online',
+        avatar: null,
+        replies: [
+          'Ping received! Drop your room code or message.',
+          'Here right now—what’s up?'
+        ]
+      },
+      {
+        handle: 'Arif',
+        displayName: 'Arif Chowdhury',
+        online: false,
+        discoverable: true,
+        vibe: 'Away • Last seen 14m ago',
+        avatar: null,
+        replies: [
+          'Just saw your message! Back in a bit.',
+          'Thanks for the ping—catching up shortly.'
+        ]
+      }
+    ];
+
+    const THEMES = {
+      cyan: { nameEn: 'Cyan Pulse', nameBn: 'সায়ান পালস' },
+      crimson: { nameEn: 'Crimson Ember', nameBn: 'ক্রিমসন এম্বার' },
+      emerald: { nameEn: 'Emerald Signal', nameBn: 'এমারেল্ড সিগন্যাল' },
+      violet: { nameEn: 'Violet Prism', nameBn: 'ভায়োলেট প্রিজম' }
+    };
+
+    const I18N = {
+      en: {
+        gwTitle: 'One Nickname.<br/>Instant Connection.',
+        gwSubtitle: 'Sign in with Gmail, claim your permanent unique nickname like <span class="font-mono-handle theme-accent-text">@Shishir</span>, and connect without sharing phone numbers.',
+        gwStep1: 'Gmail Auth',
+        gwStep2: 'Unique @Handle',
+        gwStep3: 'Live Ping & Chat',
+        btnContinueGoogle: 'Continue with Google',
+        gwPrivacyFootnote: 'Your nickname is permanently reserved for your Gmail account.',
+        claimBackBtn: 'Back',
+        claimTitle: 'Claim Your Unique Nickname',
+        claimSubtitle: 'Once claimed, nobody else can register this nickname. Friends will search this exact handle to reach you.',
+        claimPhotoTitle: 'Profile Picture (Optional)',
+        claimPhotoSub: 'Tap the circle to upload a photo from your device',
+        claimInputLabel: 'Choose Nickname (3–16 characters)',
+        claimTestHint: 'Try testing live availability:',
+        confirmClaimLabel: 'Lock Nickname & Enter Hub',
+        searchDockTitle: 'Find by Unique Nickname',
+        searchPlaceholder: 'Search @Rafi, @Nadia, @Tanvir...',
+        quickTryLabel: 'Quick search:',
+        searchResultsHeading: 'Search Results',
+        connectionsHeading: 'Connected Contacts',
+        btnQuickPingLabel: 'Ping',
+        msgPlaceholder: 'Write a message...',
+        btnSendLabel: 'Send',
+        drawerTitle: 'Identity & Privacy',
+        themeSectionTitle: 'Colour Theme',
+        themeSectionSub: 'Switch app accent & surface mood',
+        privSoundTitle: 'Sound Effects',
+        privSoundSub: 'Sonar ping & message chimes',
+        privLangTitle: 'Language',
+        privLangSub: 'Switch English / বাংলা',
+        privDiscoverTitle: 'Discoverable in Search',
+        privDiscoverSub: 'Toggle OFF to hide from search',
+        privOnlineTitle: 'Show Online Status',
+        privOnlineSub: 'Display green active dot to contacts',
+        drawerChangePhotoBtn: 'Upload / Change Photo',
+        switchAccountHint: 'Switch to another Gmail account to verify that your claimed nickname stays permanently locked.',
+        btnSignOutLabel: 'Sign Out / Switch Gmail Account',
+        toastCopied: 'Handle copied to clipboard!',
+        toastPhotoUpdated: 'Profile picture updated!',
+        toastPhotoRemoved: 'Profile picture removed.',
+        toastConnected: (h) => `Connected with @${h}!`,
+        toastThemeChanged: (name) => `Theme switched to ${name}`,
+        toastClaimed: (h) => `@${h} is now permanently locked to your account!`
+      },
+      bn: {
+        gwTitle: 'একটি ইউনিক নিকনেম।<br/>তাৎক্ষণিক যোগাযোগ।',
+        gwSubtitle: 'Gmail দিয়ে লগইন করুন, <span class="font-mono-handle theme-accent-text">@Shishir</span>-এর মতো আপনার স্থায়ী নিকনেম নিন এবং ফোন নম্বর ছাড়াই কানেক্ট করুন।',
+        gwStep1: 'জিমেইল লগইন',
+        gwStep2: 'ইউনিক @নিকনেম',
+        gwStep3: 'লাইভ পিং ও চ্যাট',
+        btnContinueGoogle: 'Google দিয়ে চালিয়ে যান',
+        gwPrivacyFootnote: 'আপনার নিকনেমটি স্থায়ীভাবে আপনার জিমেইলের সাথে লক থাকবে।',
+        claimBackBtn: 'পেছনে',
+        claimTitle: 'আপনার ইউনিক নিকনেম সেট করুন',
+        claimSubtitle: 'একবার নিয়ে নিলে আর কেউ এই নামটি নিতে পারবে না। বন্ধুরা এই নাম লিখেই আপনাকে খুঁজে পাবে।',
+        claimPhotoTitle: 'প্রোফাইল ছবি (ঐচ্ছিক)',
+        claimPhotoSub: 'ডিভাইস থেকে ছবি আপলোড করতে সার্কেলে ট্যাপ করুন',
+        claimInputLabel: 'নিকনেম লিখুন (৩–১৬ অক্ষর)',
+        claimTestHint: 'লাইভ চেক করে দেখুন:',
+        confirmClaimLabel: 'নিকনেম লক করুন ও প্রবেশ করুন',
+        searchDockTitle: 'ইউনিক নিকনেম দিয়ে খুঁজুন',
+        searchPlaceholder: '@Rafi, @Nadia, @Tanvir খুঁজুন...',
+        quickTryLabel: 'দ্রুত সার্চ:',
+        searchResultsHeading: 'সার্চ রেজাল্ট',
+        connectionsHeading: 'কানেক্টেড কন্টাক্ট',
+        btnQuickPingLabel: 'পিং',
+        msgPlaceholder: 'মেসেজ লিখুন...',
+        btnSendLabel: 'পাঠান',
+        drawerTitle: 'প্রোফাইল ও প্রাইভেসি',
+        themeSectionTitle: 'কালার থিম',
+        themeSectionSub: 'অ্যাপের রঙ ও গ্লাস থিম বদলান',
+        privSoundTitle: 'সাউন্ড ইফেক্ট',
+        privSoundSub: 'সোনার পিং ও মেসেজ সাউন্ড',
+        privLangTitle: 'ভাষা',
+        privLangSub: 'English ও বাংলা পরিবর্তন করুন',
+        privDiscoverTitle: 'সার্চে দৃশ্যমান থাকুন',
+        privDiscoverSub: 'সার্চ থেকে লুকিয়ে রাখতে OFF করুন',
+        privOnlineTitle: 'অনলাইন স্ট্যাটাস দেখান',
+        privOnlineSub: 'কন্টাক্টদের সবুজ অ্যাক্টিভ ডট দেখাবে',
+        drawerChangePhotoBtn: 'ছবি আপলোড / পরিবর্তন',
+        switchAccountHint: 'অন্য জিমেইলে গিয়ে দেখুন আপনার নেওয়া নিকনেমটি স্থায়ীভাবে লক হয়ে আছে কি না।',
+        btnSignOutLabel: 'সাইন আউট / অন্য জিমেইল বদলান',
+        toastCopied: 'নিকনেম কপি হয়েছে!',
+        toastPhotoUpdated: 'প্রোফাইল ছবি আপডেট হয়েছে!',
+        toastPhotoRemoved: 'প্রোফাইল ছবি মুছে ফেলা হয়েছে।',
+        toastConnected: (h) => `@${h}-এর সাথে কানেক্ট হয়েছে!`,
+        toastThemeChanged: (name) => `থিম পরিবর্তন হয়ে ${name} হয়েছে`,
+        toastClaimed: (h) => `@${h} স্থায়ীভাবে আপনার অ্যাকাউন্টে লক হয়েছে!`
+      }
+    };
+
+    function createDefaultState() {
+      return {
+        lang: 'en',
+        theme: 'cyan',
+        soundEnabled: true,
+        currentUserEmail: null,
+        pendingEmail: null,
+        pendingAvatar: null,
+        accountsByEmail: {}, // email -> { email, name, handle, avatar, discoverable, showOnline, contacts }
+        directory: JSON.parse(JSON.stringify(SEED_DIRECTORY)),
+        chats: {
+          Rafi: [
+            { id: 'm1', sender: 'peer', type: 'text', text: 'Welcome! Search any unique handle to connect instantly.', time: '18:40' }
+          ],
+          Nadia: [
+            { id: 'm2', sender: 'peer', type: 'text', text: 'Send a Ping anytime if you want to team up!', time: '18:15' }
+          ],
+          Tanvir: [
+            { id: 'm3', sender: 'peer', type: 'text', text: 'Your handle is live on the network.', time: '17:50' }
+          ],
+          Arif: [
+            { id: 'm4', sender: 'peer', type: 'text', text: 'Ping me whenever you are ready!', time: '16:20' }
+          ]
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const base = createDefaultState();
+        return {
+          ...base,
+          ...parsed,
+          accountsByEmail: parsed.accountsByEmail && typeof parsed.accountsByEmail === 'object' ? parsed.accountsByEmail : {},
+          directory: Array.isArray(parsed.directory) && parsed.directory.length ? parsed.directory : base.directory,
+          chats: parsed.chats && typeof parsed.chats === 'object' ? { ...base.chats, ...parsed.chats } : base.chats
+        };
+      } catch (_) {
+        return createDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeChatHandle = null;
+    let currentSuggestedHandle = null;
+    let replyTimerId = null;
+    let toastTimerId = null;
+    let audioCtx = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function t(key) {
+      return I18N[state.lang]?.[key] ?? I18N.en[key] ?? '';
+    }
+
+    function getCurrentAccount() {
+      if (!state.currentUserEmail) return null;
+      return state.accountsByEmail[state.currentUserEmail] || null;
+    }
+
+    function setElText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function setElHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function setElDisplay(id, show) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('hidden', !show);
+    }
+
+    /* =========================================================================
+       SAFE WEB AUDIO SOUND EFFECTS (NO EXTERNAL ASSETS)
+       ========================================================================= */
+    function getAudioContext() {
+      if (!state.soundEnabled) return null;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function playSonarPingSound() {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(880, now);
+        osc1.frequency.exponentialRampToValueAtTime(1320, now + 0.16);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(587.33, now);
+        osc2.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.46);
+        osc2.stop(now + 0.46);
+      } catch (_) {}
+    }
+
+    function playMessageChimeSound(isIncoming = false) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        const startFreq = isIncoming ? 659.25 : 523.25;
+        const endFreq = isIncoming ? 783.99 : 659.25;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.11);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       TOAST & CLIPBOARD HELPERS (NO alert() OR confirm())
+       ========================================================================= */
+    function showToast(message) {
+      const toast = document.getElementById('toastNotification');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (toastTimerId) clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyTextSafe(text) {
+      if (!text) return;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      } catch (_) {
+        fallbackCopy(text);
+      }
+      showToast(t('toastCopied'));
+    }
+
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+    }
+
+    function copyOwnHandle() {
+      const acct = getCurrentAccount();
+      if (!acct || !acct.handle) return;
+      playMessageChimeSound(false);
+      copyTextSafe(`@${acct.handle}`);
+    }
+
+    /* =========================================================================
+       THEME & LANGUAGE CONTROLS
+       ========================================================================= */
+    function applyColourTheme() {
+      const validTheme = THEMES[state.theme] ? state.theme : 'cyan';
+      state.theme = validTheme;
+      document.body.setAttribute('data-theme', validTheme);
+
+      const tMeta = THEMES[validTheme];
+      setElText('activeThemeBadge', state.lang === 'bn' ? tMeta.nameBn : tMeta.nameEn);
+
+      Object.keys(THEMES).forEach((key) => {
+        const btn = document.getElementById(`themeOpt-${key}`);
+        if (!btn) return;
+        btn.className = key === validTheme
+          ? 'p-2 rounded-xl theme-accent-bg-soft border flex items-center gap-2 text-left transition shadow-sm cursor-pointer'
+          : 'p-2 rounded-xl bg-black/40 hover:bg-black/60 border border-white/10 flex items-center gap-2 text-left transition cursor-pointer';
+      });
+    }
+
+    function setColourTheme(themeKey) {
+      if (!THEMES[themeKey]) return;
+      state.theme = themeKey;
+      saveState();
+      applyColourTheme();
+      playMessageChimeSound(false);
+      const label = state.lang === 'bn' ? THEMES[themeKey].nameBn : THEMES[themeKey].nameEn;
+      showToast(t('toastThemeChanged')(label));
+    }
+
+    function setLanguage(lang) {
+      if (lang !== 'en' && lang !== 'bn') return;
+      state.lang = lang;
+      saveState();
+      applyLanguage();
+      renderHubHeader();
+      renderHubLists();
+      renderDrawerState();
+      if (activeChatHandle) {
+        renderChatMessages(activeChatHandle);
+      }
+      const claimInput = document.getElementById('nicknameClaimInput');
+      if (claimInput && !document.getElementById('layerClaim')?.classList.contains('hidden')) {
+        handleNicknameInput(claimInput.value);
+      }
+    }
+
+    function applyLanguage() {
+      setElHtml('gwTitle', t('gwTitle'));
+      setElHtml('gwSubtitle', t('gwSubtitle'));
+      setElText('gwStep1', t('gwStep1'));
+      setElText('gwStep2', t('gwStep2'));
+      setElText('gwStep3', t('gwStep3'));
+      setElText('btnContinueGoogle', t('btnContinueGoogle'));
+      setElText('gwPrivacyFootnote', t('gwPrivacyFootnote'));
+
+      setElText('claimBackBtn', t('claimBackBtn'));
+      setElText('claimTitle', t('claimTitle'));
+      setElText('claimSubtitle', t('claimSubtitle'));
+      setElText('claimPhotoTitle', t('claimPhotoTitle'));
+      setElText('claimPhotoSub', t('claimPhotoSub'));
+      setElText('claimInputLabel', t('claimInputLabel'));
+      setElText('claimTestHint', t('claimTestHint'));
+      setElText('confirmClaimLabel', t('confirmClaimLabel'));
+
+      setElText('searchDockTitle', t('searchDockTitle'));
+      const searchInp = document.getElementById('heroSearchInput');
+      if (searchInp) searchInp.placeholder = t('searchPlaceholder');
+      setElText('quickTryLabel', t('quickTryLabel'));
+      setElText('searchResultsHeading', t('searchResultsHeading'));
+      setElText('connectionsHeading', t('connectionsHeading'));
+
+      setElText('btnQuickPingLabel', t('btnQuickPingLabel'));
+      const msgInp = document.getElementById('chatMessageInput');
+      if (msgInp) msgInp.placeholder = t('msgPlaceholder');
+      setElText('btnSendLabel', t('btnSendLabel'));
+
+      setElText('drawerTitle', t('drawerTitle'));
+      setElText('themeSectionTitle', t('themeSectionTitle'));
+      setElText('themeSectionSub', t('themeSectionSub'));
+      setElText('privSoundTitle', t('privSoundTitle'));
+      setElText('privSoundSub', t('privSoundSub'));
+      setElText('privLangTitle', t('privLangTitle'));
+      setElText('privLangSub', t('privLangSub'));
+      setElText('privDiscoverTitle', t('privDiscoverTitle'));
+      setElText('privDiscoverSub', t('privDiscoverSub'));
+      setElText('privOnlineTitle', t('privOnlineTitle'));
+      setElText('privOnlineSub', t('privOnlineSub'));
+      setElText('drawerChangePhotoBtn', t('drawerChangePhotoBtn'));
+      setElText('switchAccountHint', t('switchAccountHint'));
+      setElText('btnSignOutLabel', t('btnSignOutLabel'));
+
+      applyColourTheme();
+
+      const activeClass = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer theme-accent-btn';
+      const inactiveClass = 'px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer text-slate-300 hover:text-white';
+
+      ['gwLangEn', 'drawerLangEn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.className = state.lang === 'en' ? activeClass : inactiveClass;
+      });
+      ['gwLangBn', 'drawerLangBn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.className = state.lang === 'bn' ? activeClass : inactiveClass;
+      });
+    }
+
+    /* =========================================================================
+       LAYER ROUTING & GOOGLE ACCOUNT PICKER
+       ========================================================================= */
+    function showOnlyLayer(layerId) {
+      ['layerGateway', 'layerClaim', 'layerHub', 'layerChat'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const isTarget = id === layerId;
+        el.classList.toggle('hidden', !isTarget);
+        if (isTarget) {
+          el.classList.remove('layer-enter');
+          void el.offsetWidth;
+          el.classList.add('layer-enter');
+        }
+      });
+    }
+
+    function routeCurrentUser() {
+      const acct = getCurrentAccount();
+      if (!acct) {
+        activeChatHandle = null;
+        showOnlyLayer('layerGateway');
+        return;
+      }
+      if (!acct.handle) {
+        state.pendingEmail = acct.email;
+        openClaimScreen(acct.email, acct.avatar || null);
+        return;
+      }
+      renderHubHeader();
+      renderHubLists();
+      showOnlyLayer('layerHub');
+    }
+
+    function openGoogleSignInSheet() {
+      renderGoogleAccountPicker();
+      setElDisplay('customGmailError', false);
+      const customInp = document.getElementById('customGmailInput');
+      if (customInp) customInp.value = '';
+      setElDisplay('googlePickerModal', true);
+    }
+
+    function closeGoogleSignInSheet() {
+      setElDisplay('googlePickerModal', false);
+    }
+
+    function renderGoogleAccountPicker() {
+      const container = document.getElementById('sampleAccountsList');
+      if (!container) return;
+
+      const knownEmails = new Set(SAMPLE_GMAIL_ACCOUNTS.map((a) => a.email.toLowerCase()));
+      const extraAccounts = Object.keys(state.accountsByEmail)
+        .filter((em) => !knownEmails.has(em.toLowerCase()))
+        .map((em) => ({
+          email: em,
+          defaultName: state.accountsByEmail[em]?.name || em.split('@')[0]
+        }));
+
+      const allOptions = [...SAMPLE_GMAIL_ACCOUNTS, ...extraAccounts];
+
+      container.innerHTML = allOptions.map((item) => {
+        const existing = state.accountsByEmail[item.email];
+        const claimedBadge = existing?.handle
+          ? `<span class="font-mono-handle text-[11px] font-bold theme-accent-text shrink-0">@${escapeHtml(existing.handle)}</span>`
+          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0">New</span>`;
+
+        const initials = escapeHtml((existing?.handle || item.defaultName || item.email).charAt(0).toUpperCase());
+        const avatarHtml = existing?.avatar
+          ? `<img src="${existing.avatar}" alt="" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/15" />`
+          : `<div class="w-9 h-9 rounded-full theme-accent-btn font-extrabold text-xs flex items-center justify-center shrink-0">${initials}</div>`;
+
+        return `
+          <button type="button" onclick="selectGmailAccount('${escapeAttr(item.email)}', '${escapeAttr(item.defaultName)}')" class="w-full p-2.5 rounded-2xl cyber-card hover:border-white/25 flex items-center justify-between gap-2.5 text-left transition cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${avatarHtml}
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(existing?.name || item.defaultName)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(item.email)}</p>
+              </div>
+            </div>
+            ${claimedBadge}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleCustomGmailLogin(event) {
+      event.preventDefault();
+      const input = document.getElementById('customGmailInput');
+      const errEl = document.getElementById('customGmailError');
+      const rawEmail = (input?.value || '').trim().toLowerCase();
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(rawEmail)) {
+        if (errEl) {
+          errEl.textContent = 'Please enter a valid Gmail / email address.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const namePart = rawEmail.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      selectGmailAccount(rawEmail, namePart || 'Member');
+    }
+
+    function selectGmailAccount(email, defaultName) {
+      const normalizedEmail = String(email || '').trim().toLowerCase();
+      if (!normalizedEmail) return;
+
+      closeGoogleSignInSheet();
+
+      if (!state.accountsByEmail[normalizedEmail]) {
+        state.accountsByEmail[normalizedEmail] = {
+          email: normalizedEmail,
+          name: defaultName || normalizedEmail.split('@')[0],
+          handle: null,
+          avatar: null,
+          discoverable: true,
+          showOnline: true,
+          contacts: ['Rafi', 'Nadia']
+        };
+      } else if (!Array.isArray(state.accountsByEmail[normalizedEmail].contacts)) {
+        state.accountsByEmail[normalizedEmail].contacts = ['Rafi', 'Nadia'];
+      }
+
+      state.currentUserEmail = normalizedEmail;
+      saveState();
+      playMessageChimeSound(false);
+      routeCurrentUser();
+    }
+
+    function backToGateway() {
+      state.currentUserEmail = null;
+      state.pendingEmail = null;
+      state.pendingAvatar = null;
+      saveState();
+      showOnlyLayer('layerGateway');
+    }
+
+    /* =========================================================================
+       UNIQUE NICKNAME AVAILABILITY & PERMANENT LOCK LOGIC
+       ========================================================================= */
+    function getAllClaimedNicknamesLower(excludingEmail = null) {
+      const claimed = new Set();
+
+      // Seed directory nicknames are reserved
+      state.directory.forEach((entry) => {
+        if (entry && entry.handle) {
+          claimed.add(String(entry.handle).toLowerCase());
+        }
+      });
+
+      // All claimed nicknames across accounts
+      Object.values(state.accountsByEmail).forEach((acct) => {
+        if (!acct || !acct.handle) return;
+        if (excludingEmail && acct.email && acct.email.toLowerCase() === excludingEmail.toLowerCase()) {
+          return;
+        }
+        claimed.add(String(acct.handle).toLowerCase());
+      });
+
+      return claimed;
+    }
+
+    function openClaimScreen(email, existingAvatar = null) {
+      state.pendingEmail = email;
+      state.pendingAvatar = existingAvatar || null;
+      setElText('claimGmailBadge', email);
+      renderAvatarBox('claimAvatarPreview', state.pendingAvatar, email.charAt(0).toUpperCase());
+      setElDisplay('claimRemovePhotoBtn', Boolean(state.pendingAvatar));
+
+      const input = document.getElementById('nicknameClaimInput');
+      if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 60);
+      }
+
+      handleNicknameInput('');
+      showOnlyLayer('layerClaim');
+    }
+
+    function fillNicknameDemo(sampleHandle) {
+      const input = document.getElementById('nicknameClaimInput');
+      if (!input) return;
+      input.value = sampleHandle;
+      handleNicknameInput(sampleHandle);
+    }
+
+    function handleNicknameInput(rawValue) {
+      const cleaned = String(rawValue || '').replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16);
+      const input = document.getElementById('nicknameClaimInput');
+      if (input && input.value !== cleaned) {
+        input.value = cleaned;
+      }
+
+      const confirmBtn = document.getElementById('confirmClaimBtn');
+      const iconEl = document.getElementById('claimStatusIcon');
+      const feedbackEl = document.getElementById('claimFeedbackText');
+      const suggestBtn = document.getElementById('claimSuggestionBtn');
+      currentSuggestedHandle = null;
+
+      if (suggestBtn) suggestBtn.classList.add('hidden');
+
+      if (!cleaned) {
+        if (confirmBtn) confirmBtn.disabled = true;
+        if (iconEl) iconEl.textContent = '';
+        if (feedbackEl) {
+          feedbackEl.className = 'text-xs font-semibold text-slate-400';
+          feedbackEl.innerHTML = state.lang === 'bn'
+            ? 'উপলব্ধতা যাচাই করতে <span class="font-mono-handle theme-accent-text">Shishir</span>-এর মতো নাম লিখুন...'
+            : 'Type a nickname like <span class="font-mono-handle theme-accent-text">Shishir</span> to check availability...';
+        }
+        return;
+      }
+
+      if (cleaned.length < 3) {
+        if (confirmBtn) confirmBtn.disabled = true;
+        if (iconEl) {
+          iconEl.textContent = '…';
+          iconEl.className = 'absolute right-3.5 text-sm font-extrabold text-amber-400';
+        }
+        if (feedbackEl) {
+          feedbackEl.className = 'text-xs font-semibold text-amber-300';
+          feedbackEl.textContent = state.lang === 'bn'
+            ? 'নিকনেম অন্তত ৩ অক্ষরের হতে হবে (শুধু অক্ষর, সংখ্যা বা _).'
+            : 'Nickname must be at least 3 characters (letters, numbers, or _).';
+        }
+        return;
+      }
+
+      const takenSet = getAllClaimedNicknamesLower(state.pendingEmail);
+      const isTaken = takenSet.has(cleaned.toLowerCase());
+
+      if (isTaken) {
+        if (confirmBtn) confirmBtn.disabled = true;
+        if (iconEl) {
+          iconEl.textContent = '✕';
+          iconEl.className = 'absolute right-3.5 text-sm font-extrabold text-rose-400';
+        }
+
+        // Suggest an available variation
+        let suggestion = `${cleaned}_01`;
+        for (let i = 1; i <= 99; i++) {
+          const candidate = `${cleaned.slice(0, 13)}_${String(i).padStart(2, '0')}`;
+          if (!takenSet.has(candidate.toLowerCase())) {
+            suggestion = candidate;
+            break;
+          }
+        }
+        currentSuggestedHandle = suggestion;
+
+        if (feedbackEl) {
+          feedbackEl.className = 'text-xs font-semibold text-rose-300';
+          feedbackEl.innerHTML = state.lang === 'bn'
+            ? `<span class="font-mono-handle">@${escapeHtml(cleaned)}</span> ইতিমধ্যে নেওয়া হয়েছে!`
+            : `<span class="font-mono-handle">@${escapeHtml(cleaned)}</span> is already taken!`;
+        }
+        if (suggestBtn) {
+          suggestBtn.textContent = `Use @${suggestion}`;
+          suggestBtn.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // Available!
+      if (confirmBtn) confirmBtn.disabled = false;
+      if (iconEl) {
+        iconEl.textContent = '✓';
+        iconEl.className = 'absolute right-3.5 text-sm font-extrabold text-emerald-400';
+      }
+      if (feedbackEl) {
+        feedbackEl.className = 'text-xs font-semibold text-emerald-300';
+        feedbackEl.innerHTML = state.lang === 'bn'
+          ? `✓ <span class="font-mono-handle font-bold">@${escapeHtml(cleaned)}</span> নেওয়া যাবে! লক করলে স্থায়ী হবে।`
+          : `✓ <span class="font-mono-handle font-bold">@${escapeHtml(cleaned)}</span> is available to lock!`;
+      }
+    }
+
+    function applySuggestedNickname() {
+      if (!currentSuggestedHandle) return;
+      const input = document.getElementById('nicknameClaimInput');
+      if (!input) return;
+      input.value = currentSuggestedHandle;
+      handleNicknameInput(currentSuggestedHandle);
+    }
+
+    function confirmClaimNickname() {
+      const input = document.getElementById('nicknameClaimInput');
+      const email = state.pendingEmail || state.currentUserEmail;
+      if (!input || !email) return;
+
+      const handle = input.value.trim().replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16);
+      if (handle.length < 3) return;
+
+      const takenSet = getAllClaimedNicknamesLower(email);
+      if (takenSet.has(handle.toLowerCase())) {
+        handleNicknameInput(handle);
+        return;
+      }
+
+      const acct = state.accountsByEmail[email] || {
+        email,
+        name: handle,
+        handle: null,
+        avatar: null,
+        discoverable: true,
+        showOnline: true,
+        contacts: ['Rafi', 'Nadia']
+      };
+
+      // Permanently lock nickname to this email account
+      acct.handle = handle;
+      acct.avatar = state.pendingAvatar || acct.avatar || null;
+      state.accountsByEmail[email] = acct;
+      state.currentUserEmail = email;
+      state.pendingEmail = null;
+      state.pendingAvatar = null;
+
+      saveState();
+      playSonarPingSound();
+      showToast(t('toastClaimed')(handle));
+      routeCurrentUser();
+    }
+
+    /* =========================================================================
+       AVATAR UPLOAD & REMOVAL (CLAIM SCREEN + SETTINGS DRAWER)
+       ========================================================================= */
+    function renderAvatarBox(elementId, avatarDataUrl, fallbackLetter) {
+      const box = document.getElementById(elementId);
+      if (!box) return;
+      const safeLetter = escapeHtml((fallbackLetter || 'U').charAt(0).toUpperCase());
+      if (avatarDataUrl) {
+        box.innerHTML = `<img src="${avatarDataUrl}" alt="Avatar" class="w-full h-full object-cover" />`;
+      } else {
+        box.innerHTML = `<span>${safeLetter}</span>`;
+      }
+    }
+
+    function readImageFileAsDataUrl(file, onLoaded) {
+      if (!file || !file.type || !file.type.startsWith('image/')) return;
+      try {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            onLoaded(reader.result);
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch (_) {}
+    }
+
+    function handleClaimAvatarSelect(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      readImageFileAsDataUrl(file, (dataUrl) => {
+        state.pendingAvatar = dataUrl;
+        const fallbackChar = (state.pendingEmail || 'U').charAt(0).toUpperCase();
+        renderAvatarBox('claimAvatarPreview', state.pendingAvatar, fallbackChar);
+        setElDisplay('claimRemovePhotoBtn', true);
+        playMessageChimeSound(false);
+        showToast(t('toastPhotoUpdated'));
+      });
+      event.target.value = '';
+    }
+
+    function removeClaimAvatar() {
+      state.pendingAvatar = null;
+      const fallbackChar = (state.pendingEmail || 'U').charAt(0).toUpperCase();
+      renderAvatarBox('claimAvatarPreview', null, fallbackChar);
+      setElDisplay('claimRemovePhotoBtn', false);
+      showToast(t('toastPhotoRemoved'));
+    }
+
+    function handleDrawerAvatarSelect(event) {
+      const file = event?.target?.files?.[0];
+      const acct = getCurrentAccount();
+      if (!file || !acct) return;
+      readImageFileAsDataUrl(file, (dataUrl) => {
+        acct.avatar = dataUrl;
+        saveState();
+        renderHubHeader();
+        renderHubLists();
+        renderDrawerState();
+        if (activeChatHandle) {
+          renderChatMessages(activeChatHandle);
+        }
+        playMessageChimeSound(false);
+        showToast(t('toastPhotoUpdated'));
+      });
+      event.target.value = '';
+    }
+
+    function removeDrawerAvatar() {
+      const acct = getCurrentAccount();
+      if (!acct) return;
+      acct.avatar = null;
+      saveState();
+      renderHubHeader();
+      renderHubLists();
+      renderDrawerState();
+      if (activeChatHandle) {
+        renderChatMessages(activeChatHandle);
+      }
+      showToast(t('toastPhotoRemoved'));
+    }
+
+    /* =========================================================================
+       LAYER 2: MAIN HUB, INSTANT NICKNAME SEARCH & CONTACTS
+       ========================================================================= */
+    function renderHubHeader() {
+      const acct = getCurrentAccount();
+      if (!acct) return;
+
+      const handle = acct.handle || 'User';
+      setElText('hubOwnHandle', `@${handle}`);
+      renderAvatarBox('hubOwnAvatar', acct.avatar, handle.charAt(0));
+
+      const dot = document.getElementById('hubOwnStatusDot');
+      const statusText = document.getElementById('hubOwnStatusText');
+
+      const isOnline = acct.showOnline !== false;
+      const isDisc = acct.discoverable !== false;
+
+      if (dot) {
+        dot.className = isOnline
+          ? 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-black/70'
+          : 'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-slate-500 border-2 border-black/70';
+      }
+
+      if (statusText) {
+        if (state.lang === 'bn') {
+          statusText.textContent = isOnline
+            ? (isDisc ? '● অনলাইন ও সার্চে দৃশ্যমান' : '● অনলাইন (সার্চে লুকানো)')
+            : '○ অফলাইন মোড';
+        } else {
+          statusText.textContent = isOnline
+            ? (isDisc ? '● Online & Discoverable' : '● Online (Hidden from Search)')
+            : '○ Offline Mode';
+        }
+        statusText.className = isOnline ? 'text-[11px] text-emerald-400 font-semibold' : 'text-[11px] text-slate-400 font-semibold';
+      }
+    }
+
+    function buildSearchableUsersList() {
+      const acct = getCurrentAccount();
+      const myHandleLower = (acct?.handle || '').toLowerCase();
+      const results = [];
+
+      // Other registered accounts that are discoverable
+      Object.values(state.accountsByEmail).forEach((other) => {
+        if (!other || !other.handle) return;
+        if (other.handle.toLowerCase() === myHandleLower) return;
+        if (other.discoverable === false) return;
+
+        results.push({
+          handle: other.handle,
+          displayName: other.name || other.handle,
+          online: other.showOnline !== false,
+          vibe: other.showOnline !== false ? 'Online • Registered Handle' : 'Offline • Registered Handle',
+          avatar: other.avatar || null
+        });
+      });
+
+      // Seed directory users
+      state.directory.forEach((seed) => {
+        if (!seed || !seed.handle) return;
+        if (seed.handle.toLowerCase() === myHandleLower) return;
+        if (seed.discoverable === false) return;
+        const alreadyIncluded = results.some((r) => r.handle.toLowerCase() === seed.handle.toLowerCase());
+        if (!alreadyIncluded) {
+          results.push({
+            handle: seed.handle,
+            displayName: seed.displayName || seed.handle,
+            online: Boolean(seed.online),
+            vibe: seed.vibe || (seed.online ? 'Online' : 'Offline'),
+            avatar: seed.avatar || null
+          });
+        }
+      });
+
+      return results;
+    }
+
+    function handleSearchInput(rawQuery) {
+      const query = String(rawQuery || '').trim().replace(/^@+/, '').toLowerCase();
+      setElDisplay('clearSearchBtn', Boolean(query));
+
+      const section = document.getElementById('searchResultsSection');
+      const listEl = document.getElementById('searchResultsList');
+      const countEl = document.getElementById('searchResultsCount');
+
+      if (!query) {
+        if (section) section.classList.add('hidden');
+        if (listEl) listEl.innerHTML = '';
+        return;
+      }
+
+      if (section) section.classList.remove('hidden');
+
+      const allUsers = buildSearchableUsersList();
+      const matches = allUsers.filter((u) =>
+        u.handle.toLowerCase().includes(query) ||
+        u.displayName.toLowerCase().includes(query)
+      );
+
+      if (countEl) {
+        countEl.textContent = `${matches.length} ${state.lang === 'bn' ? 'পাওয়া গেছে' : 'found'}`;
+      }
+
+      if (!listEl) return;
+
+      if (!matches.length) {
+        listEl.innerHTML = `
+          <div class="cyber-card rounded-2xl p-4 text-center text-xs text-slate-400">
+            ${state.lang === 'bn'
+              ? `নিকনেম <span class="font-mono-handle theme-accent-text">@${escapeHtml(query)}</span> পাওয়া যায়নি।`
+              : `No user found matching <span class="font-mono-handle theme-accent-text">@${escapeHtml(query)}</span>.`}
+          </div>
+        `;
+        return;
+      }
+
+      const acct = getCurrentAccount();
+      const contactsSet = new Set((acct?.contacts || []).map((c) => String(c).toLowerCase()));
+
+      listEl.innerHTML = matches.map((user) => {
+        const isConnected = contactsSet.has(user.handle.toLowerCase());
+        const avatarHtml = user.avatar
+          ? `<img src="${user.avatar}" alt="" class="w-10 h-10 rounded-full object-cover shrink-0 border border-white/15" />`
+          : `<div class="w-10 h-10 rounded-full theme-accent-btn font-extrabold text-sm flex items-center justify-center shrink-0">${escapeHtml(user.handle.charAt(0).toUpperCase())}</div>`;
+
+        const actionBtnHtml = isConnected
+          ? `<button type="button" onclick="openChatWithHandle('${escapeAttr(user.handle)}')" class="px-3 py-1.5 rounded-xl theme-accent-bg-soft border text-xs font-extrabold shrink-0 transition cursor-pointer">${state.lang === 'bn' ? 'চ্যাট' : 'Chat'}</button>`
+          : `<button type="button" onclick="connectAndOpenChat('${escapeAttr(user.handle)}')" class="px-3 py-1.5 rounded-xl theme-accent-btn text-xs font-extrabold shrink-0 transition cursor-pointer">${state.lang === 'bn' ? '+ কানেক্ট' : '+ Connect'}</button>`;
+
+        return `
+          <div class="cyber-card cyber-card-glow rounded-2xl p-3 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative shrink-0">
+                ${avatarHtml}
+                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ${user.online ? 'bg-emerald-400' : 'bg-slate-500'} border-2 border-black/70"></span>
+              </div>
+              <div class="min-w-0">
+                <p class="font-mono-handle text-xs font-extrabold text-white truncate">@${escapeHtml(user.handle)}</p>
+                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(user.displayName)} • ${escapeHtml(user.vibe)}</p>
+              </div>
+            </div>
+            ${actionBtnHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickFillSearch(handle) {
+      const inp = document.getElementById('heroSearchInput');
+      if (!inp) return;
+      inp.value = handle;
+      handleSearchInput(handle);
+    }
+
+    function clearHeroSearch() {
+      const inp = document.getElementById('heroSearchInput');
+      if (inp) inp.value = '';
+      handleSearchInput('');
+    }
+
+    function connectAndOpenChat(handle) {
+      const acct = getCurrentAccount();
+      if (!acct) return;
+      if (!Array.isArray(acct.contacts)) acct.contacts = [];
+      if (!acct.contacts.some((c) => c.toLowerCase() === handle.toLowerCase())) {
+        acct.contacts.push(handle);
+      }
+      saveState();
+      playMessageChimeSound(false);
+      showToast(t('toastConnected')(handle));
+      renderHubLists();
+      openChatWithHandle(handle);
+    }
+
+    function renderHubLists() {
+      const acct = getCurrentAccount();
+      const listEl = document.getElementById('activeConnectionsList');
+      const onlineBadge = document.getElementById('onlineFriendsCount');
+      const dirBadge = document.getElementById('directoryCountBadge');
+      if (!listEl) return;
+
+      const allSearchable = buildSearchableUsersList();
+      if (dirBadge) {
+        dirBadge.textContent = `${allSearchable.length} ${state.lang === 'bn' ? 'হ্যান্ডেল' : 'handles'}`;
+      }
+
+      const contactHandles = Array.isArray(acct?.contacts) ? acct.contacts : ['Rafi', 'Nadia'];
+      const connectedUsers = contactHandles
+        .map((h) => {
+          const found = allSearchable.find((u) => u.handle.toLowerCase() === String(h).toLowerCase());
+          if (found) return found;
+          const seed = state.directory.find((s) => s.handle.toLowerCase() === String(h).toLowerCase());
+          return {
+            handle: seed?.handle || h,
+            displayName: seed?.displayName || h,
+            online: seed ? Boolean(seed.online) : true,
+            vibe: seed?.vibe || 'Connected Handle',
+            avatar: seed?.avatar || null
+          };
+        });
+
+      const onlineCount = connectedUsers.filter((u) => u.online).length;
+      if (onlineBadge) {
+        onlineBadge.textContent = state.lang === 'bn' ? `${onlineCount} অনলাইন` : `${onlineCount} online`;
+      }
+
+      if (!connectedUsers.length) {
+        listEl.innerHTML = `
+          <div class="cyber-card rounded-2xl p-4 text-center text-xs text-slate-400">
+            ${state.lang === 'bn'
+              ? 'উপরের সার্চ বারে নিকনেম লিখে বন্ধুদের কানেক্ট করুন।'
+              : 'Search a unique @nickname above to connect with friends.'}
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = connectedUsers.map((user) => {
+        const msgs = state.chats[user.handle] || [];
+        const lastMsg = msgs.length ? msgs[msgs.length - 1].text : user.vibe;
+        const avatarHtml = user.avatar
+          ? `<img src="${user.avatar}" alt="" class="w-10 h-10 rounded-full object-cover shrink-0 border border-white/15" />`
+          : `<div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 font-mono-handle font-extrabold text-xs theme-accent-text flex items-center justify-center shrink-0">${escapeHtml(user.handle.charAt(0).toUpperCase())}</div>`;
+
+        return `
+          <div onclick="openChatWithHandle('${escapeAttr(user.handle)}')" class="cyber-card hover:border-white/25 rounded-2xl p-3 flex items-center justify-between gap-2.5 transition cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative shrink-0">
+                ${avatarHtml}
+                <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ${user.online ? 'bg-emerald-400' : 'bg-slate-500'} border-2 border-black/70"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono-handle text-xs font-extrabold text-white truncate">@${escapeHtml(user.handle)}</span>
+                  <span class="text-[10px] font-semibold ${user.online ? 'text-emerald-400' : 'text-slate-400'}">${user.online ? '● Online' : '○ Away'}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(lastMsg)}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl theme-accent-bg-soft border text-[11px] font-extrabold shrink-0">
+              ${state.lang === 'bn' ? 'খুলুন →' : 'Open →'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       LAYER 3: LIVE CHAT, SIMULATED REPLIES & SONAR PING
+       ========================================================================= */
+    function openChatWithHandle(handle) {
+      activeChatHandle = handle;
+      const acct = getCurrentAccount();
+      if (acct) {
+        if (!Array.isArray(acct.contacts)) acct.contacts = [];
+        if (!acct.contacts.some((c) => c.toLowerCase() === handle.toLowerCase())) {
+          acct.contacts.push(handle);
+          saveState();
+        }
+      }
+
+      const allUsers = buildSearchableUsersList();
+      const peer = allUsers.find((u) => u.handle.toLowerCase() === handle.toLowerCase()) || {
+        handle,
+        displayName: handle,
+        online: true,
+        vibe: 'Online',
+        avatar: null
+      };
+
+      setElText('chatPeerHandle', `@${peer.handle}`);
+      setElText('chatPeerStatus', peer.online
+        ? (state.lang === 'bn' ? 'অনলাইন • পিং পাঠাতে পারেন' : 'Online • Ready to ping')
+        : (state.lang === 'bn' ? 'অফলাইন' : 'Offline'));
+
+      const dot = document.getElementById('chatPeerDot');
+      if (dot) {
+        dot.className = peer.online
+          ? 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-black/70'
+          : 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-slate-500 border-2 border-black/70';
+      }
+
+      renderAvatarBox('chatPeerAvatar', peer.avatar, peer.handle.charAt(0));
+      setElDisplay('chatTypingStrip', false);
+      renderChatMessages(peer.handle);
+      showOnlyLayer('layerChat');
+
+      setTimeout(() => {
+        const msgInput = document.getElementById('chatMessageInput');
+        if (msgInput) msgInput.focus();
+      }, 80);
+    }
+
+    function closeChatLayer() {
+      activeChatHandle = null;
+      if (replyTimerId) {
+        clearTimeout(replyTimerId);
+        replyTimerId = null;
+      }
+      setElDisplay('chatTypingStrip', false);
+      renderHubHeader();
+      renderHubLists();
+      showOnlyLayer('layerHub');
+    }
+
+    function formatNowTime() {
+      try {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return 'Now';
+      }
+    }
+
+    function renderChatMessages(handle) {
+      const feed = document.getElementById('chatMessagesFeed');
+      if (!feed) return;
+
+      const msgs = state.chats[handle] || [];
+      const acct = getCurrentAccount();
+      const allUsers = buildSearchableUsersList();
+      const peer = allUsers.find((u) => u.handle.toLowerCase() === handle.toLowerCase());
+
+      if (!msgs.length) {
+        feed.innerHTML = `
+          <div class="text-center py-8 text-xs text-slate-400">
+            ${state.lang === 'bn'
+              ? `@${escapeHtml(handle)}-এর সাথে চ্যাট শুরু করুন অথবা পিং পাঠান।`
+              : `Send a message or tap Ping to signal @${escapeHtml(handle)}.`}
+          </div>
+        `;
+        return;
+      }
+
+      feed.innerHTML = msgs.map((m) => {
+        const isMe = m.sender === 'me';
+        if (m.type === 'ping') {
+          return `
+            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+              <div class="px-3.5 py-2 rounded-2xl theme-accent-bg-soft border text-xs font-extrabold flex items-center gap-2 shadow">
+                <span>📡</span>
+                <span>${escapeHtml(m.text)}</span>
+                <span class="text-[10px] opacity-75 font-normal">${escapeHtml(m.time || '')}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        const avatarSrc = isMe ? acct?.avatar : peer?.avatar;
+        const fallbackChar = isMe
+          ? (acct?.handle || 'U').charAt(0).toUpperCase()
+          : (handle || 'P').charAt(0).toUpperCase();
+
+        const miniAvatar = avatarSrc
+          ? `<img src="${avatarSrc}" alt="" class="w-6 h-6 rounded-full object-cover shrink-0 border border-white/15" />`
+          : `<span class="w-6 h-6 rounded-full bg-black/50 border border-white/15 text-[10px] font-extrabold theme-accent-text flex items-center justify-center shrink-0">${escapeHtml(fallbackChar)}</span>`;
+
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <div class="flex items-end gap-2 max-w-[85%] ${isMe ? 'flex-row-reverse' : 'flex-row'}">
+              ${miniAvatar}
+              <div class="px-3.5 py-2.5 rounded-2xl ${isMe ? 'theme-accent-btn font-semibold rounded-br-sm' : 'cyber-card text-slate-100 rounded-bl-sm'} text-xs leading-relaxed shadow">
+                <p>${escapeHtml(m.text)}</p>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-500 mt-1 px-8">${escapeHtml(m.time || '')}</span>
+          </div>
+        `;
+      }).join('');
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendMessageAndScheduleReply(handle, msgObj, isPing = false) {
+      if (!handle) return;
+      if (!Array.isArray(state.chats[handle])) {
+        state.chats[handle] = [];
+      }
+      state.chats[handle].push(msgObj);
+      saveState();
+      renderChatMessages(handle);
+
+      if (isPing) {
+        playSonarPingSound();
+      } else {
+        playMessageChimeSound(false);
+      }
+
+      if (replyTimerId) clearTimeout(replyTimerId);
+      setElText('chatTypingText', `@${handle} ${state.lang === 'bn' ? 'টাইপ করছে...' : 'is typing...'}`);
+      setElDisplay('chatTypingStrip', true);
+
+      replyTimerId = setTimeout(() => {
+        setElDisplay('chatTypingStrip', false);
+        const seed = state.directory.find((s) => s.handle.toLowerCase() === handle.toLowerCase());
+        const pool = seed?.replies && seed.replies.length
+          ? seed.replies
+          : [
+              `Got your ${isPing ? 'ping' : 'message'} on @${handle}!`,
+              'Right here—let’s connect!'
+            ];
+        const replyText = pool[Math.floor(Math.random() * pool.length)];
+
+        if (!Array.isArray(state.chats[handle])) state.chats[handle] = [];
+        state.chats[handle].push({
+          id: `r_${Date.now()}`,
+          sender: 'peer',
+          type: 'text',
+          text: replyText,
+          time: formatNowTime()
+        });
+        saveState();
+
+        if (activeChatHandle === handle) {
+          renderChatMessages(handle);
+        }
+        playMessageChimeSound(true);
+      }, 950);
+    }
+
+    function handleSendMessage(event) {
+      event.preventDefault();
+      if (!activeChatHandle) return;
+      const input = document.getElementById('chatMessageInput');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      if (input) input.value = '';
+
+      appendMessageAndScheduleReply(activeChatHandle, {
+        id: `m_${Date.now()}`,
+        sender: 'me',
+        type: 'text',
+        text,
+        time: formatNowTime()
+      }, false);
+    }
+
+    function sendQuickChip(chipText) {
+      if (!activeChatHandle) return;
+      const isPingChip = chipText.toLowerCase().includes('ping');
+      appendMessageAndScheduleReply(activeChatHandle, {
+        id: `c_${Date.now()}`,
+        sender: 'me',
+        type: isPingChip ? 'ping' : 'text',
+        text: chipText,
+        time: formatNowTime()
+      }, isPingChip);
+    }
+
+    function triggerQuickPing() {
+      if (!activeChatHandle) return;
+
+      const anchor = document.getElementById('sonarWaveAnchor');
+      if (anchor) {
+        const wave = document.createElement('span');
+        wave.className = 'sonar-wave w-6 h-6 -inset-0 m-auto';
+        anchor.appendChild(wave);
+        setTimeout(() => {
+          if (wave && wave.parentNode) wave.parentNode.removeChild(wave);
+        }, 980);
+      }
+
+      const acct = getCurrentAccount();
+      const myTag = acct?.handle ? `@${acct.handle}` : 'You';
+      appendMessageAndScheduleReply(activeChatHandle, {
+        id: `p_${Date.now()}`,
+        sender: 'me',
+        type: 'ping',
+        text: `${myTag} sent a Sonar Ping to @${activeChatHandle}`,
+        time: formatNowTime()
+      }, true);
+    }
+
+    /* =========================================================================
+       LAYER 4: PROFILE, SOUND, PRIVACY & SWITCH ACCOUNT DRAWER
+       ========================================================================= */
+    function openProfileDrawer() {
+      const acct = getCurrentAccount();
+      if (!acct) return;
+      renderDrawerState();
+      setElDisplay('profileDrawerModal', true);
+    }
+
+    function closeProfileDrawer() {
+      setElDisplay('profileDrawerModal', false);
+    }
+
+    function renderDrawerState() {
+      const acct = getCurrentAccount();
+      if (!acct) return;
+
+      const handle = acct.handle || 'User';
+      setElText('drawerHandleText', `@${handle}`);
+      setElText('drawerEmailText', acct.email || '');
+      renderAvatarBox('drawerAvatarPreview', acct.avatar, handle.charAt(0));
+      setElDisplay('drawerRemovePhotoBtn', Boolean(acct.avatar));
+
+      const onClass = 'px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer theme-accent-btn';
+      const offClass = 'px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-white/10 text-slate-300';
+
+      const soundBtn = document.getElementById('toggleSoundDrawerBtn');
+      if (soundBtn) {
+        soundBtn.textContent = state.soundEnabled ? 'ON' : 'OFF';
+        soundBtn.className = state.soundEnabled ? onClass : offClass;
+      }
+
+      const discBtn = document.getElementById('toggleDiscoverBtn');
+      if (discBtn) {
+        const isDisc = acct.discoverable !== false;
+        discBtn.textContent = isDisc ? 'ON' : 'OFF';
+        discBtn.className = isDisc ? onClass : offClass;
+      }
+
+      const onlineBtn = document.getElementById('toggleOnlineBtn');
+      if (onlineBtn) {
+        const isOnline = acct.showOnline !== false;
+        onlineBtn.textContent = isOnline ? 'ON' : 'OFF';
+        onlineBtn.className = isOnline ? onClass : offClass;
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      renderDrawerState();
+      if (state.soundEnabled) {
+        playMessageChimeSound(false);
+      }
+    }
+
+    function togglePrivacySetting(key) {
+      const acct = getCurrentAccount();
+      if (!acct) return;
+      acct[key] = acct[key] === false ? true : false;
+      saveState();
+      renderHubHeader();
+      renderDrawerState();
+      const searchInp = document.getElementById('heroSearchInput');
+      if (searchInp && searchInp.value.trim()) {
+        handleSearchInput(searchInp.value);
+      }
+      playMessageChimeSound(false);
+    }
+
+    function signOutAndSwitchAccount() {
+      closeProfileDrawer();
+      activeChatHandle = null;
+      if (replyTimerId) {
+        clearTimeout(replyTimerId);
+        replyTimerId = null;
+      }
+      setElDisplay('chatTypingStrip', false);
+      state.currentUserEmail = null;
+      state.pendingEmail = null;
+      state.pendingAvatar = null;
+      saveState();
+      showOnlyLayer('layerGateway');
+      setTimeout(() => openGoogleSignInSheet(), 120);
+    }
+
+    /* =========================================================================
+       XSS / ATTRIBUTE ESCAPE UTILITIES & APP BOOT
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;');
+    }
+
+    function bootApp() {
+      try {
+        applyColourTheme();
+        applyLanguage();
+        routeCurrentUser();
+      } catch (err) {
+        console.error('PingHandle boot fallback:', err);
+        showOnlyLayer('layerGateway');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
+```

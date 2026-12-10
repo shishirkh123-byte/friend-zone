@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer sonar ring -->
+    <path
+        android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFF" />
+    <!-- Inner sonar ring -->
+    <path
+        android:pathData="M54,30.5 A23.5,23.5 0 1,1 53.99,30.5 Z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFF" />
+    <!-- Outer @ arc -->
+    <path
+        android:pathData="M65.8,63.2 A15.5,15.5 0 1,1 69.5,54 L69.5,57.5 A4.2,4.2 0 0,1 61.1,57.5 L61.1,47"
+        android:strokeWidth="3.6"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Inner @ circle -->
+    <path
+        android:pathData="M54,46.8 A7.2,7.2 0 1,1 53.99,46.8 Z"
+        android:strokeWidth="3.4"
+        android:strokeColor="#FFFFFF" />
+</vector>

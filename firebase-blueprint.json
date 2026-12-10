@@ -1,0 +1,180 @@
+{
+  "schema_version": 2,
+  "firestore_database_id": "ai-studio-android-pinghand-682f0176-8839-44f2-b277-df3effaf1099",
+  "collections": {
+    "users": {
+      "path": "/users/{userId}",
+      "description": "Public/discoverable profile document for each authenticated PingHandle user (excludes PII such as email).",
+      "fields": {
+        "uid": "string - Firebase Auth UID matching document ID",
+        "handle": "string? - Permanently locked unique nickname (3-16 chars [a-zA-Z0-9_]) or null before claim",
+        "handleLower": "string? - Lowercase version of handle for case-insensitive uniqueness/search",
+        "displayName": "string - Display name shown in directory results",
+        "statusVibe": "string - User status vibe label",
+        "discoverable": "boolean - Whether user can be found via handle search",
+        "showOnline": "boolean - Whether user allows contacts to see live presence",
+        "presenceActive": "boolean? - Live foreground/session active heartbeat state",
+        "lastActiveAt": "timestamp? - Server timestamp of last live presence heartbeat",
+        "photoUrl": "string - Google profile photo URL or empty string",
+        "createdAt": "timestamp - Server creation timestamp",
+        "updatedAt": "timestamp - Server update timestamp"
+      }
+    },
+    "handles": {
+      "path": "/handles/{handleLower}",
+      "description": "Global atomic case-insensitive registry locking each claimed nickname to its ownerUid.",
+      "fields": {
+        "ownerUid": "string - Firebase Auth UID of the handle owner",
+        "handle": "string - Original casing of claimed nickname",
+        "createdAt": "timestamp - Server creation timestamp"
+      }
+    },
+    "contacts": {
+      "path": "/users/{userId}/contacts/{peerUid}",
+      "description": "Private connected contacts list for a user.",
+      "fields": {
+        "peerUid": "string - Connected peer UID matching document ID",
+        "peerHandle": "string - Connected peer handle",
+        "peerDisplayName": "string - Connected peer display name",
+        "createdAt": "timestamp - Server creation timestamp",
+        "updatedAt": "timestamp - Server update timestamp"
+      }
+    },
+    "chats": {
+      "path": "/chats/{chatId}",
+      "description": "1-on-1 chat metadata keyed by sorted member UIDs (uidA_uidB).",
+      "fields": {
+        "memberUids": "list<string> - Exactly 2 distinct sorted member UIDs",
+        "memberHandles": "map<string, string> - Map from UID to claimed @handle",
+        "lastMessage": "string - Latest message, photo, or ping preview",
+        "lastMessageType": "string - 'text', 'ping', 'photo', 'magic', or 'none'",
+        "lastSenderUid": "string - UID of last message sender or empty string",
+        "audioSync": "map? - Optional synchronized Co-Listening audio state",
+        "videoSync": "map? - Optional synchronized YouTube Watch Together state",
+        "createdAt": "timestamp - Server creation timestamp",
+        "updatedAt": "timestamp - Server update timestamp"
+      }
+    },
+    "messages": {
+      "path": "/chats/{chatId}/messages/{messageId}",
+      "description": "Real-time messages, Sonar Pings, Magic Vibe Cards, reactions, edits, and uncompressed photo messages inside a 1-on-1 chat.",
+      "fields": {
+        "senderUid": "string - Sender Firebase Auth UID",
+        "senderHandle": "string - Sender nickname",
+        "memberUids": "list<string> - Denormalized 2-element list of chat member UIDs",
+        "type": "string - 'text', 'ping', 'photo', or 'magic'",
+        "text": "string - Message content or photo caption",
+        "edited": "boolean? - True if sender edited this message",
+        "editedAt": "timestamp? - Server timestamp when message was edited",
+        "mediaId": "string? - Optional media manifest ID for original photo attachment",
+        "mediaFileName": "string? - Original photo filename",
+        "mediaByteSize": "number? - Exact uncompressed file byte size",
+        "mediaMimeType": "string? - Original image MIME type",
+        "mediaWidth": "number? - Original image pixel width",
+        "mediaHeight": "number? - Original image pixel height",
+        "replyToId": "string? - Quoted message ID",
+        "replyToHandle": "string? - Quoted message sender handle",
+        "replyToText": "string? - Quoted message preview snippet",
+        "reactions": "map<string, string>? - Map of member UID to emoji reaction",
+        "createdAt": "timestamp - Server creation timestamp"
+      }
+    },
+    "media": {
+      "path": "/chats/{chatId}/media/{mediaId}",
+      "description": "Manifest for zero-compression original photos and shared audio files split across raw binary chunks.",
+      "fields": {
+        "mediaId": "string - Media identifier matching document ID",
+        "uploaderUid": "string - Uploader UID",
+        "kind": "string - 'photo' or 'audio'",
+        "fileName": "string - Original file name",
+        "mimeType": "string - Original MIME type",
+        "byteSize": "number - Total exact raw byte size",
+        "chunkCount": "number - Total number of sequential binary chunks",
+        "chunkSize": "number - Chunk size in bytes",
+        "width": "number - Pixel width (0 for audio)",
+        "height": "number - Pixel height (0 for audio)",
+        "durationSec": "number - Audio duration in seconds (0 for photo)",
+        "createdAt": "timestamp - Server creation timestamp"
+      }
+    },
+    "media_chunks": {
+      "path": "/chats/{chatId}/media/{mediaId}/chunks/{chunkIndex}",
+      "description": "Raw untouched binary Blob chunk belonging to a shared photo or audio manifest.",
+      "fields": {
+        "index": "number - Zero-based chunk index",
+        "uploaderUid": "string - Uploader UID",
+        "data": "bytes - Untouched raw binary bytes chunk (<= 900KB per document)"
+      }
+    },
+    "storyRoomCodes": {
+      "path": "/storyRoomCodes/{roomCode}",
+      "description": "Lookup index mapping short 6-char shareable room codes to a multi-user Group Story Room.",
+      "fields": {
+        "roomId": "string - Target storyRooms document ID",
+        "hostUid": "string - Room host UID",
+        "title": "string - Room display title",
+        "createdAt": "timestamp - Server creation timestamp"
+      }
+    },
+    "storyRooms": {
+      "path": "/storyRooms/{roomId}",
+      "description": "Multi-user (4-5+ up to 8 members) synced Group Story & Audio listening room outside 1:1 chat.",
+      "fields": {
+        "roomCode": "string - Short uppercase room code",
+        "title": "string - Room title",
+        "hostUid": "string - Creator Firebase Auth UID",
+        "hostHandle": "string - Creator nickname",
+        "memberUids": "list<string> - Active room member UIDs (1..8)",
+        "memberHandles": "map<string, string> - Map of member UID to @handle",
+        "audioSync": "map? - Synced story audio playback state",
+        "videoSync": "map? - Synced story YouTube video playback state",
+        "createdAt": "timestamp - Server creation timestamp",
+        "updatedAt": "timestamp - Server update timestamp"
+      }
+    },
+    "storyRoomMessages": {
+      "path": "/storyRooms/{roomId}/messages/{messageId}",
+      "description": "Group live messages inside a Story Room (supports edit, delete, reactions, replies).",
+      "fields": {
+        "senderUid": "string - Sender Firebase Auth UID",
+        "senderHandle": "string - Sender nickname",
+        "type": "string - 'text', 'ping', or 'magic'",
+        "text": "string - Message text",
+        "edited": "boolean? - True if sender edited this message",
+        "editedAt": "timestamp? - Server timestamp when message was edited",
+        "replyToId": "string? - Quoted message ID",
+        "replyToHandle": "string? - Quoted message sender handle",
+        "replyToText": "string? - Quoted message preview snippet",
+        "reactions": "map<string, string>? - Map of member UID to emoji reaction",
+        "createdAt": "timestamp - Server creation timestamp"
+      }
+    },
+    "storyRoomMedia": {
+      "path": "/storyRooms/{roomId}/media/{mediaId}",
+      "description": "Chunked audio story manifest uploaded to a Group Story Room.",
+      "fields": {
+        "mediaId": "string - Media ID",
+        "uploaderUid": "string - Uploader UID",
+        "kind": "string - 'audio'",
+        "fileName": "string - Original file name",
+        "mimeType": "string - MIME type",
+        "byteSize": "number - Total byte size",
+        "chunkCount": "number - Total chunks",
+        "chunkSize": "number - Chunk size in bytes",
+        "width": "number - 0",
+        "height": "number - 0",
+        "durationSec": "number - Audio duration in seconds",
+        "createdAt": "timestamp - Server creation timestamp"
+      }
+    },
+    "storyRoomMediaChunks": {
+      "path": "/storyRooms/{roomId}/media/{mediaId}/chunks/{chunkIndex}",
+      "description": "Raw binary audio chunk belonging to a Story Room track.",
+      "fields": {
+        "index": "number - Zero-based chunk index",
+        "uploaderUid": "string - Uploader UID",
+        "data": "bytes - Untouched raw binary bytes chunk (<= 900KB per document)"
+      }
+    }
+  }
+}

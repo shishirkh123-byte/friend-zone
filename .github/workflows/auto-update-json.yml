@@ -1,0 +1,93 @@
+name: Auto Update update.json on Release
+
+on:
+  release:
+    types: [published, edited, released]
+
+permissions:
+  contents: write
+
+jobs:
+  sync-update-json:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Update update.json from release APK asset
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          ASSETS_JSON: ${{ toJson(github.event.release.assets) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+
+          tag = (os.environ.get("TAG_NAME") or "").strip()
+          rel_name = (os.environ.get("RELEASE_NAME") or "").strip()
+          body = (os.environ.get("RELEASE_BODY") or "").strip()
+          assets = json.loads(os.environ.get("ASSETS_JSON") or "[]")
+
+          apk_url = ""
+          for asset in assets:
+              name = (asset.get("name") or "").lower()
+              url = (asset.get("browser_download_url") or "").strip()
+              if name.endswith(".apk") and url:
+                  apk_url = url
+                  if "release" in name:
+                      break
+
+          if not apk_url:
+              print("No .apk asset attached to this release yet; skipping update.json update.")
+              raise SystemExit(0)
+
+          prev_code = 1
+          prev_name = ""
+          if os.path.exists("update.json"):
+              try:
+                  with open("update.json", "r", encoding="utf-8") as f:
+                      prev = json.load(f)
+                      prev_code = int(prev.get("versionCode") or 1)
+                      prev_name = str(prev.get("versionName") or "").lstrip("vV")
+              except Exception:
+                  pass
+
+          clean_ver = (tag or rel_name or str(prev_code + 1)).lstrip("vV").strip()
+          m = re.search(r"versionCode\s*[:=]\s*(\d+)", body, re.IGNORECASE)
+          if m:
+              next_code = int(m.group(1))
+          elif clean_ver != prev_name:
+              next_code = prev_code + 1
+          else:
+              next_code = prev_code
+
+          payload = {
+              "versionCode": next_code,
+              "versionName": clean_ver,
+              "apkUrl": apk_url,
+              "releaseNotes": body if body else f"PingHandle v{clean_ver} is ready to install.",
+              "forceUpdate": False,
+          }
+
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+          print("Updated update.json:", payload)
+          PY
+
+      - name: Commit updated update.json
+        run: |
+          if git diff --quiet update.json; then
+            echo "No changes to update.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "chore: update update.json for release ${{ github.event.release.tag_name }}"
+          git push

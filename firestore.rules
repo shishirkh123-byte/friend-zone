@@ -1,0 +1,543 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHandleFormat(handle) {
+      return handle is string && handle.matches('^[a-zA-Z0-9_]{3,16}$');
+    }
+
+    function isHandleLockedByUser(handleLower, userId) {
+      return existsAfter(/databases/$(database)/documents/handles/$(handleLower))
+        && getAfter(/databases/$(database)/documents/handles/$(handleLower)).data.ownerUid == userId;
+    }
+
+    function isValidUserFields(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'statusVibe', 'discoverable', 'showOnline',
+          'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'handle', 'handleLower', 'displayName', 'statusVibe',
+          'discoverable', 'showOnline', 'presenceActive', 'lastActiveAt',
+          'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 60
+        && data.statusVibe is string
+        && data.statusVibe.size() >= 1
+        && data.statusVibe.size() <= 60
+        && data.discoverable is bool
+        && data.showOnline is bool
+        && (!('presenceActive' in data) || data.presenceActive == null || data.presenceActive is bool)
+        && (!('lastActiveAt' in data) || data.lastActiveAt == null || (data.lastActiveAt is timestamp && data.lastActiveAt <= request.time))
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.createdAt <= request.time
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
+    }
+
+    function hasValidOptionalHandle(data, userId) {
+      return (
+        (!('handle' in data) || data.handle == null)
+        && (!('handleLower' in data) || data.handleLower == null)
+      ) || (
+        isValidHandleFormat(data.handle)
+        && data.handleLower is string
+        && data.handleLower == data.handle.lower()
+        && isHandleLockedByUser(data.handleLower, userId)
+      );
+    }
+
+    function isValidUserCreate(userId) {
+      return isValidUserFields(incoming(), userId)
+        && hasValidOptionalHandle(incoming(), userId);
+    }
+
+    function isValidUserUpdate(userId) {
+      return isValidUserFields(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          (('handle' in existing()) && existing().handle != null)
+            ? (
+              incoming().handle == existing().handle
+              && incoming().handleLower == existing().handleLower
+            )
+            : hasValidOptionalHandle(incoming(), userId)
+        );
+    }
+
+    function isValidHandleCreate(handleLower) {
+      return handleLower.matches('^[a-z0-9_]{3,16}$')
+        && incoming().keys().hasAll(['ownerUid', 'handle', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerUid', 'handle', 'createdAt'])
+        && incoming().ownerUid == request.auth.uid
+        && isValidHandleFormat(incoming().handle)
+        && incoming().handle.lower() == handleLower
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time
+        && !exists(/databases/$(database)/documents/handles/$(handleLower));
+    }
+
+    function isValidContact(peerUid) {
+      return incoming().keys().hasAll([
+          'peerUid', 'peerHandle', 'peerDisplayName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'peerUid', 'peerHandle', 'peerDisplayName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().peerUid == peerUid
+        && incoming().peerHandle is string
+        && incoming().peerHandle.size() >= 1
+        && incoming().peerHandle.size() <= 32
+        && incoming().peerDisplayName is string
+        && incoming().peerDisplayName.size() >= 1
+        && incoming().peerDisplayName.size() <= 60
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isChatMemberPath(chatId) {
+      return isSignedIn()
+        && chatId.split('_').size() == 2
+        && chatId.split('_')[0] != chatId.split('_')[1]
+        && request.auth.uid in chatId.split('_');
+    }
+
+    function isValidAudioSync(sync) {
+      return sync == null || (
+        sync is map
+        && sync.keys().hasAll([
+          'trackId', 'trackTitle', 'audioUrl', 'mediaId', 'fileName',
+          'byteSize', 'durationSec', 'isPlaying', 'currentTime',
+          'updatedAt', 'controlledBy', 'sharedBy'
+        ])
+        && sync.keys().hasOnly([
+          'trackId', 'trackTitle', 'audioUrl', 'mediaId', 'fileName',
+          'byteSize', 'durationSec', 'isPlaying', 'currentTime',
+          'updatedAt', 'serverUpdatedAt', 'controlledBy', 'sharedBy'
+        ])
+        && sync.trackId is string && sync.trackId.size() <= 128
+        && sync.trackTitle is string && sync.trackTitle.size() <= 200
+        && sync.audioUrl is string && sync.audioUrl.size() <= 2000
+        && sync.mediaId is string && sync.mediaId.size() <= 128
+        && sync.fileName is string && sync.fileName.size() <= 200
+        && (sync.byteSize is int || sync.byteSize is float) && sync.byteSize >= 0
+        && (sync.durationSec is int || sync.durationSec is float) && sync.durationSec >= 0
+        && sync.isPlaying is bool
+        && (sync.currentTime is int || sync.currentTime is float) && sync.currentTime >= 0
+        && (sync.updatedAt is int || sync.updatedAt is float) && sync.updatedAt >= 0
+        && (!('serverUpdatedAt' in sync) || sync.serverUpdatedAt is timestamp)
+        && sync.controlledBy is string && sync.controlledBy.size() <= 32
+        && sync.sharedBy is string && sync.sharedBy.size() <= 32
+      );
+    }
+
+    function isValidVideoSync(sync) {
+      return sync == null || (
+        sync is map
+        && sync.keys().hasAll([
+          'videoId', 'videoUrl', 'videoTitle', 'durationSec',
+          'isPlaying', 'currentTime', 'updatedAt', 'controlledBy', 'sharedBy'
+        ])
+        && sync.keys().hasOnly([
+          'videoId', 'videoUrl', 'videoTitle', 'durationSec',
+          'isPlaying', 'currentTime', 'updatedAt', 'serverUpdatedAt', 'controlledBy', 'sharedBy'
+        ])
+        && sync.videoId is string && sync.videoId.matches('^[a-zA-Z0-9_-]{11}$')
+        && sync.videoUrl is string && sync.videoUrl.size() <= 2000
+        && sync.videoTitle is string && sync.videoTitle.size() <= 200
+        && (sync.durationSec is int || sync.durationSec is float) && sync.durationSec >= 0
+        && sync.isPlaying is bool
+        && (sync.currentTime is int || sync.currentTime is float) && sync.currentTime >= 0
+        && (sync.updatedAt is int || sync.updatedAt is float) && sync.updatedAt >= 0
+        && (!('serverUpdatedAt' in sync) || sync.serverUpdatedAt is timestamp)
+        && sync.controlledBy is string && sync.controlledBy.size() <= 32
+        && sync.sharedBy is string && sync.sharedBy.size() <= 32
+      );
+    }
+
+    function isValidChatCreate(chatId) {
+      return incoming().keys().hasAll([
+          'memberUids', 'memberHandles', 'lastMessage', 'lastMessageType',
+          'lastSenderUid', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'memberUids', 'memberHandles', 'lastMessage', 'lastMessageType',
+          'lastSenderUid', 'audioSync', 'videoSync', 'createdAt', 'updatedAt'
+        ])
+        && incoming().memberUids is list
+        && incoming().memberUids.size() == 2
+        && incoming().memberUids[0] != incoming().memberUids[1]
+        && request.auth.uid in incoming().memberUids
+        && incoming().memberUids.toSet() == chatId.split('_').toSet()
+        && incoming().memberHandles is map
+        && incoming().memberHandles.size() <= 2
+        && incoming().lastMessage is string
+        && incoming().lastMessage.size() <= 1000
+        && incoming().lastMessageType in ['text', 'ping', 'photo', 'magic', 'none']
+        && incoming().lastSenderUid is string
+        && incoming().lastSenderUid.size() <= 128
+        && (!('audioSync' in incoming()) || isValidAudioSync(incoming().audioSync))
+        && (!('videoSync' in incoming()) || isValidVideoSync(incoming().videoSync))
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isValidChatUpdate() {
+      return incoming().keys().hasAll([
+          'memberUids', 'memberHandles', 'lastMessage', 'lastMessageType',
+          'lastSenderUid', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'memberUids', 'memberHandles', 'lastMessage', 'lastMessageType',
+          'lastSenderUid', 'audioSync', 'videoSync', 'createdAt', 'updatedAt'
+        ])
+        && incoming().memberUids == existing().memberUids
+        && incoming().createdAt == existing().createdAt
+        && incoming().memberHandles is map
+        && incoming().memberHandles.size() <= 2
+        && incoming().lastMessage is string
+        && incoming().lastMessage.size() <= 1000
+        && incoming().lastMessageType in ['text', 'ping', 'photo', 'magic', 'none']
+        && incoming().lastSenderUid is string
+        && incoming().lastSenderUid.size() <= 128
+        && (!('audioSync' in incoming()) || isValidAudioSync(incoming().audioSync))
+        && (!('videoSync' in incoming()) || isValidVideoSync(incoming().videoSync))
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt <= request.time;
+    }
+
+    function isValidMessageCreate(chatId) {
+      return incoming().keys().hasAll([
+          'senderUid', 'senderHandle', 'memberUids', 'type', 'text', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'senderUid', 'senderHandle', 'memberUids', 'type', 'text', 'createdAt',
+          'edited', 'editedAt',
+          'mediaId', 'mediaFileName', 'mediaByteSize', 'mediaMimeType', 'mediaWidth', 'mediaHeight',
+          'replyToId', 'replyToHandle', 'replyToText', 'reactions'
+        ])
+        && incoming().senderUid == request.auth.uid
+        && incoming().senderHandle is string
+        && incoming().senderHandle.size() >= 1
+        && incoming().senderHandle.size() <= 32
+        && incoming().memberUids is list
+        && incoming().memberUids.size() == 2
+        && request.auth.uid in incoming().memberUids
+        && incoming().memberUids.toSet() == chatId.split('_').toSet()
+        && incoming().type in ['text', 'ping', 'photo', 'magic']
+        && incoming().text is string
+        && incoming().text.size() >= 1
+        && incoming().text.size() <= 1000
+        && (!('edited' in incoming()) || incoming().edited is bool)
+        && (!('editedAt' in incoming()) || (incoming().editedAt is timestamp && incoming().editedAt <= request.time))
+        && (!('mediaId' in incoming()) || (incoming().mediaId is string && incoming().mediaId.size() <= 128))
+        && (!('mediaFileName' in incoming()) || (incoming().mediaFileName is string && incoming().mediaFileName.size() <= 200))
+        && (!('mediaByteSize' in incoming()) || (incoming().mediaByteSize is int && incoming().mediaByteSize >= 0))
+        && (!('mediaMimeType' in incoming()) || (incoming().mediaMimeType is string && incoming().mediaMimeType.size() <= 100))
+        && (!('mediaWidth' in incoming()) || (incoming().mediaWidth is int && incoming().mediaWidth >= 0))
+        && (!('mediaHeight' in incoming()) || (incoming().mediaHeight is int && incoming().mediaHeight >= 0))
+        && (!('replyToId' in incoming()) || (incoming().replyToId is string && incoming().replyToId.size() <= 128))
+        && (!('replyToHandle' in incoming()) || (incoming().replyToHandle is string && incoming().replyToHandle.size() <= 32))
+        && (!('replyToText' in incoming()) || (incoming().replyToText is string && incoming().replyToText.size() <= 240))
+        && (!('reactions' in incoming()) || (incoming().reactions is map && incoming().reactions.size() <= 4))
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time;
+    }
+
+    function isValidMediaManifestCreate(mediaId) {
+      return incoming().keys().hasAll([
+          'mediaId', 'uploaderUid', 'kind', 'fileName', 'mimeType',
+          'byteSize', 'chunkCount', 'chunkSize', 'width', 'height',
+          'durationSec', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'mediaId', 'uploaderUid', 'kind', 'fileName', 'mimeType',
+          'byteSize', 'chunkCount', 'chunkSize', 'width', 'height',
+          'durationSec', 'createdAt'
+        ])
+        && incoming().mediaId == mediaId
+        && incoming().uploaderUid == request.auth.uid
+        && incoming().kind in ['photo', 'audio']
+        && incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 200
+        && incoming().mimeType is string && incoming().mimeType.size() <= 100
+        && incoming().byteSize is int && incoming().byteSize > 0
+        && incoming().chunkCount is int && incoming().chunkCount > 0
+        && incoming().chunkSize is int && incoming().chunkSize > 0 && incoming().chunkSize <= 900000
+        && incoming().width is int && incoming().width >= 0
+        && incoming().height is int && incoming().height >= 0
+        && (incoming().durationSec is int || incoming().durationSec is float) && incoming().durationSec >= 0
+        && incoming().createdAt is timestamp
+        && incoming().createdAt <= request.time;
+    }
+
+    function isValidMediaChunkCreate() {
+      return incoming().keys().hasAll(['index', 'uploaderUid', 'data'])
+        && incoming().keys().hasOnly(['index', 'uploaderUid', 'data'])
+        && incoming().index is int && incoming().index >= 0
+        && incoming().uploaderUid == request.auth.uid
+        && incoming().data is bytes
+        && incoming().data.size() > 0
+        && incoming().data.size() <= 900000;
+    }
+
+    function isStoryRoomMember(roomId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/storyRooms/$(roomId))
+        && request.auth.uid in get(/databases/$(database)/documents/storyRooms/$(roomId)).data.memberUids;
+    }
+
+    function isValidStoryRoomCreate() {
+      return incoming().keys().hasAll([
+          'roomCode', 'title', 'hostUid', 'hostHandle',
+          'memberUids', 'memberHandles', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'roomCode', 'title', 'hostUid', 'hostHandle',
+          'memberUids', 'memberHandles', 'audioSync', 'videoSync',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().roomCode is string && incoming().roomCode.matches('^[A-Z0-9]{6}$')
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 80
+        && incoming().hostUid == request.auth.uid
+        && incoming().hostHandle is string && incoming().hostHandle.size() >= 1 && incoming().hostHandle.size() <= 32
+        && incoming().memberUids is list && incoming().memberUids.size() >= 1 && incoming().memberUids.size() <= 8
+        && request.auth.uid in incoming().memberUids
+        && incoming().memberHandles is map && incoming().memberHandles.size() <= 8
+        && (!('audioSync' in incoming()) || isValidAudioSync(incoming().audioSync))
+        && (!('videoSync' in incoming()) || isValidVideoSync(incoming().videoSync))
+        && incoming().createdAt is timestamp && incoming().createdAt <= request.time
+        && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+    }
+
+    function isValidStoryRoomUpdate() {
+      return incoming().keys().hasAll([
+          'roomCode', 'title', 'hostUid', 'hostHandle',
+          'memberUids', 'memberHandles', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'roomCode', 'title', 'hostUid', 'hostHandle',
+          'memberUids', 'memberHandles', 'audioSync', 'videoSync',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().roomCode == existing().roomCode
+        && incoming().hostUid == existing().hostUid
+        && incoming().hostHandle == existing().hostHandle
+        && incoming().createdAt == existing().createdAt
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 80
+        && incoming().memberUids is list && incoming().memberUids.size() >= 1 && incoming().memberUids.size() <= 8
+        && incoming().memberHandles is map && incoming().memberHandles.size() <= 8
+        && (!('audioSync' in incoming()) || isValidAudioSync(incoming().audioSync))
+        && (!('videoSync' in incoming()) || isValidVideoSync(incoming().videoSync))
+        && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time
+        && (
+          request.auth.uid in existing().memberUids
+          || (
+            !(request.auth.uid in existing().memberUids)
+            && request.auth.uid in incoming().memberUids
+            && incoming().memberUids.size() == existing().memberUids.size() + 1
+            && incoming().memberUids.hasAll(existing().memberUids)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberHandles', 'updatedAt'])
+          )
+        );
+    }
+
+    function isValidStoryMessageCreate() {
+      return incoming().keys().hasAll([
+          'senderUid', 'senderHandle', 'type', 'text', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'senderUid', 'senderHandle', 'type', 'text', 'createdAt',
+          'edited', 'editedAt', 'replyToId', 'replyToHandle', 'replyToText', 'reactions'
+        ])
+        && incoming().senderUid == request.auth.uid
+        && incoming().senderHandle is string && incoming().senderHandle.size() >= 1 && incoming().senderHandle.size() <= 32
+        && incoming().type in ['text', 'ping', 'magic']
+        && incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000
+        && (!('edited' in incoming()) || incoming().edited is bool)
+        && (!('editedAt' in incoming()) || (incoming().editedAt is timestamp && incoming().editedAt <= request.time))
+        && (!('replyToId' in incoming()) || (incoming().replyToId is string && incoming().replyToId.size() <= 128))
+        && (!('replyToHandle' in incoming()) || (incoming().replyToHandle is string && incoming().replyToHandle.size() <= 32))
+        && (!('replyToText' in incoming()) || (incoming().replyToText is string && incoming().replyToText.size() <= 240))
+        && (!('reactions' in incoming()) || (incoming().reactions is map && incoming().reactions.size() <= 8))
+        && incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+    }
+
+    match /handles/{handleLower} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn() && isValidHandleCreate(handleLower);
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || resource.data.discoverable == true);
+      allow list: if isSignedIn() && (isOwner(userId) || resource.data.discoverable == true);
+      allow create: if isOwner(userId) && isValidUserCreate(userId);
+      allow update: if isOwner(userId) && isValidUserUpdate(userId);
+      allow delete: if false;
+
+      match /contacts/{peerUid} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidContact(peerUid)
+          && incoming().createdAt is timestamp
+          && incoming().createdAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidContact(peerUid)
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /chats/{chatId} {
+      allow get: if isChatMemberPath(chatId)
+        && (resource == null || request.auth.uid in resource.data.memberUids);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if isChatMemberPath(chatId) && isValidChatCreate(chatId);
+      allow update: if isSignedIn()
+        && request.auth.uid in existing().memberUids
+        && isValidChatUpdate();
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow list: if isChatMemberPath(chatId);
+        allow create: if isChatMemberPath(chatId) && isValidMessageCreate(chatId);
+        allow update: if isSignedIn()
+          && request.auth.uid in existing().memberUids
+          && (
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])
+              && incoming().reactions is map
+              && incoming().reactions.size() <= 2
+              && incoming().reactions.keys().hasOnly(existing().memberUids)
+            ) || (
+              existing().senderUid == request.auth.uid
+              && existing().type in ['text', 'magic']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'edited', 'editedAt'])
+              && incoming().diff(existing()).affectedKeys().hasAll(['text', 'editedAt'])
+              && incoming().text is string
+              && incoming().text.size() >= 1
+              && incoming().text.size() <= 1000
+              && incoming().edited == true
+              && incoming().editedAt is timestamp
+              && incoming().editedAt <= request.time
+            )
+          );
+        allow delete: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      }
+
+      match /media/{mediaId} {
+        allow get, list: if isChatMemberPath(chatId);
+        allow create: if isChatMemberPath(chatId) && isValidMediaManifestCreate(mediaId);
+        allow update: if false;
+        allow delete: if isChatMemberPath(chatId);
+
+        match /chunks/{chunkIndex} {
+          allow get, list: if isChatMemberPath(chatId);
+          allow create: if isChatMemberPath(chatId) && isValidMediaChunkCreate();
+          allow update: if false;
+          allow delete: if isChatMemberPath(chatId);
+        }
+      }
+    }
+
+    match /storyRoomCodes/{roomCode} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && roomCode.matches('^[A-Z0-9]{6}$')
+        && incoming().keys().hasAll(['roomId', 'hostUid', 'title', 'createdAt'])
+        && incoming().keys().hasOnly(['roomId', 'hostUid', 'title', 'createdAt'])
+        && incoming().hostUid == request.auth.uid
+        && incoming().roomId is string && incoming().roomId.size() >= 6 && incoming().roomId.size() <= 80
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 80
+        && incoming().createdAt is timestamp && incoming().createdAt <= request.time
+        && !exists(/databases/$(database)/documents/storyRoomCodes/$(roomCode));
+      allow update: if false;
+      allow delete: if isSignedIn() && existing().hostUid == request.auth.uid;
+    }
+
+    match /storyRooms/{roomId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if isSignedIn() && isValidStoryRoomCreate();
+      allow update: if isSignedIn() && isValidStoryRoomUpdate();
+      allow delete: if isSignedIn() && existing().hostUid == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get, list: if isStoryRoomMember(roomId);
+        allow create: if isStoryRoomMember(roomId) && isValidStoryMessageCreate();
+        allow update: if isStoryRoomMember(roomId) && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])
+            && incoming().reactions is map
+            && incoming().reactions.size() <= 8
+          ) || (
+            existing().senderUid == request.auth.uid
+            && existing().type in ['text', 'magic']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'edited', 'editedAt'])
+            && incoming().diff(existing()).affectedKeys().hasAll(['text', 'editedAt'])
+            && incoming().text is string
+            && incoming().text.size() >= 1
+            && incoming().text.size() <= 1000
+            && incoming().edited == true
+            && incoming().editedAt is timestamp
+            && incoming().editedAt <= request.time
+          )
+        );
+        allow delete: if isStoryRoomMember(roomId)
+          && (
+            existing().senderUid == request.auth.uid
+            || get(/databases/$(database)/documents/storyRooms/$(roomId)).data.hostUid == request.auth.uid
+          );
+      }
+
+      match /media/{mediaId} {
+        allow get, list: if isStoryRoomMember(roomId);
+        allow create: if isStoryRoomMember(roomId) && isValidMediaManifestCreate(mediaId);
+        allow update: if false;
+        allow delete: if isStoryRoomMember(roomId);
+
+        match /chunks/{chunkIndex} {
+          allow get, list: if isStoryRoomMember(roomId);
+          allow create: if isStoryRoomMember(roomId) && isValidMediaChunkCreate();
+          allow update: if false;
+          allow delete: if isStoryRoomMember(roomId);
+        }
+      }
+    }
+  }
+}

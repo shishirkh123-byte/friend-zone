@@ -1,0 +1,11 @@
+{
+  "firestore": {
+    "database": "ai-studio-android-pinghand-682f0176-8839-44f2-b277-df3effaf1099",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8085
+    }
+  }
+}
