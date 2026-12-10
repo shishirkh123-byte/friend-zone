@@ -1,7 +1,7 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
-  "apkUrl": "",
-  "releaseNotes": "Initial PingHandle release.",
+  "versionCode": 2,
+  "versionName": "Pinghandle",
+  "apkUrl": "https://github.com/shishirkh123-byte/friend-zone/releases/download/Pinghandle/PingHandle.apk",
+  "releaseNotes": "PingHandle vPinghandle is ready to install.",
   "forceUpdate": false
 }
