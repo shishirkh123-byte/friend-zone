@@ -41,23 +41,35 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Accept Android SDK licenses
+      - name: Prepare Android SDK 36.1 & licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDK_MGR="$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1)"
-          if [ -n "$SDK_MGR" ]; then
-            yes | "$SDK_MGR" --licenses >/dev/null 2>&1 || true
-          else
-            echo "Warning: sdkmanager not found under $SDK_ROOT"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
+          mkdir -p "${SDK_ROOT}/licenses"
+          printf "\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "${SDK_ROOT}/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" >> "${SDK_ROOT}/licenses/android-sdk-preview-license"
+
+          SDK_MGR="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDK_MGR" ]; then
+            SDK_MGR="$(find "$SDK_ROOT" -path "*cmdline-tools*" -name sdkmanager -type f 2>/dev/null | head -n 1)"
           fi
+          if [ -n "$SDK_MGR" ] && [ -x "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+            if [ ! -d "${SDK_ROOT}/platforms/android-36.1" ] || [ ! -d "${SDK_ROOT}/build-tools/36.0.0" ]; then
+              yes | "$SDK_MGR" --sdk_root="$SDK_ROOT" "platforms;android-36.1" "build-tools;36.0.0" || true
+            fi
+          fi
+          ls -la "${SDK_ROOT}/platforms" "${SDK_ROOT}/licenses" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Restore Firebase config, signing keystore, and build env
         env:
-          GOOGLE_SERVICES_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
-          DEBUG_KEYSTORE_B64_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON || vars.GOOGLE_SERVICES_JSON }}
+          DEBUG_KEYSTORE_B64_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 || secrets.DEBUG_KEYSTORE || secrets.KEYSTORE_BASE64 || vars.DEBUG_KEYSTORE_BASE64 }}
         run: |
           python3 - <<'PY'
           import base64
@@ -291,7 +303,33 @@ jobs:
       - name: Build APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          set +e
+          ./gradlew assembleDebug --no-daemon --console=plain > gradle_build.log 2>&1
+          STATUS=$?
+          set -e
+          tail -n 120 gradle_build.log
+          if [ "$STATUS" -ne 0 ]; then
+            python3 - <<'PY'
+          with open("gradle_build.log", "r", encoding="utf-8", errors="replace") as f:
+              lines = [l.rstrip() for l in f]
+          summary = []
+          capture = False
+          for l in lines:
+              if l.startswith("FAILURE:") or "What went wrong:" in l or l.startswith("e: "):
+                  capture = True
+              if capture and l.strip():
+                  summary.append(l)
+              if len(summary) >= 12:
+                  break
+          if not summary:
+              summary = [l for l in lines[-15:] if l.strip()]
+          msg = " | ".join(summary)[:1200]
+          print(f"::error::Gradle assembleDebug failed: {msg}")
+          PY
+            rm -f gradle_build.log
+            exit "$STATUS"
+          fi
+          rm -f gradle_build.log
           cp app/build/outputs/apk/debug/app-debug.apk PingHandle.apk
           ls -lh PingHandle.apk
 
