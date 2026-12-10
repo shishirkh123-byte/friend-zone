@@ -92,11 +92,32 @@ jobs:
 
               try:
                   parsed = json.loads(raw_clean)
-                  if "client" not in parsed or "project_info" not in parsed:
-                      print("::error::GOOGLE_SERVICES_JSON is valid JSON but missing project_info/client fields.")
+              except Exception as orig_exc:
+                  # Auto-repair if mobile selection swapped the header/project_info block after api_key
+                  repaired = None
+                  m1 = re.search(r'\]\s*(\{\s*"project_info"\s*:)', raw_clean)
+                  if m1:
+                      head = raw_clean[:m1.start() + 1]
+                      rest = raw_clean[m1.start(1):]
+                      m2 = re.search(r'"api_key"\s*:\s*\[\s*(\}\s*\}\s*\}\s*,)', rest)
+                      if m2:
+                          prefix = rest[:m2.start(1)]
+                          mid_tail = m2.group(1)
+                          suffix = rest[m2.end(1):]
+                          repaired = prefix + head + "\n" + mid_tail + suffix
+                  if repaired is not None:
+                      try:
+                          parsed = json.loads(repaired)
+                          print("Auto-repaired swapped GOOGLE_SERVICES_JSON payload.")
+                      except Exception:
+                          print(f"::error::GOOGLE_SERVICES_JSON failed JSON parsing (len={len(raw_clean)}): {orig_exc}")
+                          sys.exit(1)
+                  else:
+                      print(f"::error::GOOGLE_SERVICES_JSON failed JSON parsing (len={len(raw_clean)}): {orig_exc}")
                       sys.exit(1)
-              except Exception as exc:
-                  print(f"::error::GOOGLE_SERVICES_JSON failed JSON parsing (len={len(raw_clean)}): {exc}")
+
+              if "client" not in parsed or "project_info" not in parsed:
+                  print("::error::GOOGLE_SERVICES_JSON is valid JSON but missing project_info/client fields.")
                   sys.exit(1)
 
               with open("app/google-services.json", "w", encoding="utf-8") as f:
